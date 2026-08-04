@@ -11,6 +11,7 @@ import type {
   RichMarkdownContextMenuCommandPayload,
   RichMarkdownContextMenuTableTarget
 } from '../../../shared/editor/markdown/rich-markdown-context-menu'
+import type { WorkspaceWindowMetadata } from '../../../shared/workspace-window-metadata'
 
 export type UiWindowApi = {
   readClipboardText: (options?: ReadClipboardTextOptions) => Promise<string>
@@ -73,6 +74,7 @@ export type UiWindowApi = {
   /** True when the window was created with Electron's native Window Controls Overlay. */
   hasNativeTitleBarOverlay?: boolean
   syncWindowChrome: (zoomFactor: number, colors?: TitleBarOverlayColors) => void
+  setWorkspaceWindowMetadata: (metadata: WorkspaceWindowMetadata) => void
   setMarkdownEditorFocused: (focused: boolean) => void
   setRichMarkdownContextMenuTarget: (target: RichMarkdownContextMenuTableTarget | null) => void
   markPlainTextContextMenuTarget: () => void
