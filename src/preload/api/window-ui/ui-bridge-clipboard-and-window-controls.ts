@@ -25,6 +25,10 @@ import type {
 } from '../../../shared/agent-status/presentation/agent-list-status'
 import type { TitleBarOverlayColors } from '../../../shared/app-lifecycle/windows/title-bar-overlay-colors'
 import type { AppMenuSelectionAction } from '../../../shared/ui-chrome/app-menu-selection-action'
+import {
+  WORKSPACE_WINDOW_METADATA_CHANNEL,
+  type WorkspaceWindowMetadata
+} from '../../../shared/workspace-window-metadata'
 import type { PreloadApi } from '../../api-types'
 
 let clipboardRevision = 0
@@ -191,6 +195,9 @@ export const uiClipboardAndWindowControlsApi = {
     } else {
       ipcRenderer.send('ui:sync-window-chrome', zoomFactor)
     }
+  },
+  setWorkspaceWindowMetadata: (metadata: WorkspaceWindowMetadata): void => {
+    ipcRenderer.send(WORKSPACE_WINDOW_METADATA_CHANNEL, metadata)
   },
   setMarkdownEditorFocused: (focused: boolean): void => {
     ipcRenderer.send('ui:setMarkdownEditorFocused', focused)
