@@ -22,6 +22,10 @@ import type {
   AgentPaneActivityRequest
 } from '../../../shared/agent-status/presentation/agent-list-status'
 import type { TitleBarOverlayColors } from '../../../shared/app-lifecycle/windows/title-bar-overlay-colors'
+import {
+  WORKSPACE_WINDOW_METADATA_CHANNEL,
+  type WorkspaceWindowMetadata
+} from '../../../shared/workspace-window-metadata'
 import type { PreloadApi } from '../../api-types'
 
 export const uiClipboardAndWindowControlsApi = {
@@ -184,6 +188,9 @@ export const uiClipboardAndWindowControlsApi = {
     } else {
       ipcRenderer.send('ui:sync-window-chrome', zoomFactor)
     }
+  },
+  setWorkspaceWindowMetadata: (metadata: WorkspaceWindowMetadata): void => {
+    ipcRenderer.send(WORKSPACE_WINDOW_METADATA_CHANNEL, metadata)
   },
   setMarkdownEditorFocused: (focused: boolean): void => {
     ipcRenderer.send('ui:setMarkdownEditorFocused', focused)
