@@ -47,6 +47,7 @@ import { recordAgentSessionRuntimeEnd } from '../runtime/agent-session/records/a
 import { installNativeUnloadCoordinator } from './renderer-relays/native-unload-coordinator'
 import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './electron-emitter-listener-budget'
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
+import { installWorkspaceWindowMetadataListener } from './workspace-window-metadata'
 
 export function loadMainWindow(mainWindow: BrowserWindow, observer?: MainWindowLoadObserver): void {
   installRendererHangStackPolicy(
@@ -119,6 +120,7 @@ export function createMainWindow(
     { platform: process.platform, osRelease: release() },
     nativeTheme.prefersReducedTransparency
   )
+  const baseWindowTitle = opts?.title ?? 'Orca'
 
   const pumpHiddenFrames = shouldPumpHiddenWindowFrames(process.env, process.platform)
   const hasNativeTitleBarOverlay = usesNativeTitleBarOverlay(
@@ -132,7 +134,7 @@ export function createMainWindow(
     ...(savedBounds ? { x: savedBounds.x, y: savedBounds.y } : {}),
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    title: opts?.title ?? 'Orca',
+    title: baseWindowTitle,
     show: initiallyShown,
     // Save menu-bar space on Windows/Linux; Alt reveals it and macOS uses the system menu.
     autoHideMenuBar: true,
@@ -166,6 +168,10 @@ export function createMainWindow(
   mainWindow.webContents.setMaxListeners(ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT)
   const rendererWebContentsId = mainWindow.webContents.id
   installWindowsPathRegistryChangeListener(mainWindow)
+  const disposeWorkspaceWindowMetadata = installWorkspaceWindowMetadataListener(
+    mainWindow,
+    baseWindowTitle
+  )
   // Privileged IPC trusts only registered full-window renderers, never embedded guests.
   // Main still restores its own bounds from legacy ui.windowBounds for downgrade safety; its window-list entry tracks display/fullscreen for the macOS fullscreen cap.
   registerAppWindow(mainWindow, { kind: 'main', restore: 'window-list' })
@@ -266,6 +272,7 @@ export function createMainWindow(
     activity.dispose()
     focus.dispose()
     powerMonitor.removeListener('resume', onSystemResume)
+    disposeWorkspaceWindowMetadata()
     state.dispose()
   })
 
