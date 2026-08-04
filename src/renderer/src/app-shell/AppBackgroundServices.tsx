@@ -4,6 +4,7 @@ import { LazyBackgroundService } from './LazyBackgroundService'
 import { AiVaultTabTitleSyncGate } from '../lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate'
 import { TerminalSessionNameSyncGate } from '../lib/agent-session/history/session-names/TerminalSessionNameSyncGate'
 import { SavedHostScopeWidenGate } from '../components/sidebar/worktree-list/listing/SavedHostScopeWidenGate'
+import { WorkspaceWindowMetadataSyncGate } from '../components/WorkspaceWindowMetadataSyncGate'
 import { RemoteHostBrowserControlNoticeHost } from '../components/browser-pane/remote-host-control/RemoteHostBrowserControlNoticeHost'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ActiveWorkspaceSyncGate } from './ActiveWorkspaceSyncGate'
@@ -108,6 +109,7 @@ export function AppBackgroundServices(): React.JSX.Element {
       <AiVaultTabTitleSyncGate />
       <TerminalSessionNameSyncGate />
       <SavedHostScopeWidenGate />
+      <WorkspaceWindowMetadataSyncGate />
       {dashboardPopoutEnabled ? (
         <LazyBackgroundService boundaryId="app.background.dashboard-popout-bridge">
           <DashboardPopoutBridge />
