@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/index'
 import TabBar from '../tab-bar/TabBar'
 
 import { TabBarQuickCommandsButton } from '../tab-bar/quick-commands/TabBarQuickCommandsButton'
+import { StatvisRevealWorktreeButton } from '../tab-bar/StatvisRevealWorktreeButton'
 import { TabGroupPaneActionsMenu } from './panel/TabGroupPaneActionsMenu'
 import { useTabGroupWorkspaceModel } from './workspace-model/useTabGroupWorkspaceModel'
 import { closeTerminalTab } from '../terminal/tab-lifecycle/terminal-tab-actions'
@@ -313,6 +314,10 @@ export default function TabGroupPanel({
                 style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
               >
                 {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
+                {/* Statvis fork: 191 = 163 + 28 Finder button, so it drops before upstream's actions do. */}
+                <div className="contents @max-[191px]/tab-strip:hidden">
+                  <StatvisRevealWorktreeButton worktreeId={worktreeId} />
+                </div>
                 <div
                   ref={quickCommandsSlotRef}
                   className="contents @max-[163px]/tab-strip:invisible @max-[163px]/tab-strip:absolute @max-[163px]/tab-strip:end-0 @max-[163px]/tab-strip:top-0 @max-[163px]/tab-strip:block group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[203px]/tab-strip:invisible group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[203px]/tab-strip:absolute group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[203px]/tab-strip:end-0 group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[203px]/tab-strip:top-0 group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[203px]/tab-strip:block"
