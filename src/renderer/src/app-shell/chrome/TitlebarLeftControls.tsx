@@ -27,6 +27,7 @@ import {
   unregisterTitlebarSidebarToggle
 } from './titlebar-sidebar-toggle-ref'
 import { useLatchedOpen } from '../root-surfaces/use-latched-open'
+import { StatvisForkBadge } from './StatvisForkBadge'
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
@@ -174,6 +175,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             style={leftTitlebarChromeLayout.isFloating ? { marginLeft: appRailWidth } : undefined}
           />
         )}
+        <StatvisForkBadge />
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
