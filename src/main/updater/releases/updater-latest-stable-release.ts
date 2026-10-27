@@ -1,5 +1,6 @@
 import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
 import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { STATVIS_FORK_RELEASE_REPO } from '../../../shared/statvis-fork'
 import { isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import { getPlatformManifestStatus, requestReleaseHead } from './updater-release-readiness'
 import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
@@ -16,13 +17,15 @@ export async function fetchLatestStableReleaseTag(
 ): Promise<LatestStableReleaseTagResult> {
   try {
     // Resolve only the release-page redirect; installer redirects continue on to signed storage URLs.
-    const latestUrl = 'https://github.com/stablyai/orca/releases/latest'
+    const latestUrl = `https://github.com/${STATVIS_FORK_RELEASE_REPO}/releases/latest`
     const response = await requestReleaseHead(latestUrl)
     if (!response?.redirectUrl || response.statusCode < 300 || response.statusCode >= 400) {
       return { tag: null }
     }
     const target = new URL(response.redirectUrl, latestUrl)
-    const match = target.pathname.match(/^\/stablyai\/orca\/releases\/tag\/([^/]+)$/)
+    const match = target.pathname.match(
+      new RegExp(`^/${STATVIS_FORK_RELEASE_REPO}/releases/tag/([^/]+)$`)
+    )
     if (target.origin !== 'https://github.com' || !match) {
       return { tag: null }
     }
