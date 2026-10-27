@@ -5,6 +5,7 @@ import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { cn } from '@/lib/class-names'
 import { TabBarQuickCommandsButton } from '../../tab-bar/quick-commands/TabBarQuickCommandsButton'
+import { StatvisRevealWorktreeButton } from '../../tab-bar/StatvisRevealWorktreeButton'
 import { TabGroupPaneActionsMenu } from './TabGroupPaneActionsMenu'
 
 const QUICK_COMMANDS_SLOT_CLASS =
@@ -45,6 +46,10 @@ export function TabGroupStripActions({
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
       {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
+      {/* Statvis fork: 191 = 163 + 28 Finder button, so it drops before upstream's actions do. */}
+      <div className="contents @max-[191px]/tab-strip:hidden">
+        <StatvisRevealWorktreeButton worktreeId={worktreeId} />
+      </div>
       <div ref={quickCommandsSlotRef} className={QUICK_COMMANDS_SLOT_CLASS}>
         <TabBarQuickCommandsButton
           worktreeId={worktreeId}
