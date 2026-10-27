@@ -27,6 +27,7 @@ import {
   hasReachedRequestedTarget,
   validateRemoteServerReleaseTarget
 } from '../../../updater/releases/remote-server-release-target'
+import { runWithRemoteServerReleaseRepo } from '../../../updater/releases/statvis-fork-release-repo'
 import { getRuntimeEnvironmentStatusSnapshot } from '../connections/runtime-environment-request-connections'
 import { callRuntimeEnvironment } from '../requests/runtime-environment-transport-routing'
 import {
@@ -243,7 +244,7 @@ export function gateDesktopUpdaterCall(
   })
 }
 
-export async function dispatchRemoteServerUpdaterPolicy(options: {
+async function dispatchRemoteServerUpdaterPolicyUnscoped(options: {
   userDataPath: string
   environmentId: string
   runtimeId: string | null
@@ -301,3 +302,8 @@ export async function dispatchRemoteServerUpdaterPolicy(options: {
     }
   })
 }
+
+/** Statvis fork: paired servers run upstream Orca, so their release lookups read upstream's releases. */
+export const dispatchRemoteServerUpdaterPolicy: typeof dispatchRemoteServerUpdaterPolicyUnscoped = (
+  options
+) => runWithRemoteServerReleaseRepo(() => dispatchRemoteServerUpdaterPolicyUnscoped(options))

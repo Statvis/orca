@@ -6,6 +6,7 @@ import type { DelayedUpdate } from '../../../shared/updater/update-status-types'
 import type { UpdaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { UpdaterCodedError } from '../lifecycle/updater-coded-error'
 import { AUTO_UPDATE_CHECK_INTERVAL_MS } from '../lifecycle/updater-state'
+import { getActiveReleaseRepo } from './statvis-fork-release-repo'
 
 // Absorbs clock skew between this host and GitHub's feed timestamps.
 const DELAYED_UPDATE_CLEAR_BUFFER_MS = 5 * 60 * 1000
@@ -139,7 +140,7 @@ export async function fetchOlderReleaseTagsWithStatus(
   }
   const targetPlatform = options.platform ?? process.platform
   const targetArch = targetPlatform === process.platform ? process.arch : undefined
-  const cacheKey = `${targetPlatform}\0${targetArch ?? ''}\0${options.requiredAsset ?? ''}`
+  const cacheKey = `${getActiveReleaseRepo()}\0${targetPlatform}\0${targetArch ?? ''}\0${options.requiredAsset ?? ''}`
   for (;;) {
     const cached = olderReleasesCache.get(cacheKey)
     if (cached && cached.expiresAt > now && (cached.exhaustive || settlesDelay(cached.tags))) {

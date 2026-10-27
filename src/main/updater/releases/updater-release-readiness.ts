@@ -11,14 +11,15 @@ import { answerProxyLoginOnce } from '../../network/electron-proxy-credentials'
 import { getMainHttpClient } from '../../network/http-client'
 import { isWindowsArm64 } from '../../windows-arm64'
 import { raceWithAbort } from './updater-release-delay'
+import { getActiveReleaseRepo } from './statvis-fork-release-repo'
 
 const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
 
-const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/download'
+const releasesDownloadBase = () => `https://github.com/${getActiveReleaseRepo()}/releases/download`
 export const FETCH_TIMEOUT_MS = 5000
 
 export function getReleaseDownloadUrl(tag: string): string {
-  return `${RELEASES_DOWNLOAD_BASE}/${encodeURIComponent(tag)}`
+  return `${releasesDownloadBase()}/${encodeURIComponent(tag)}`
 }
 
 export function getPlatformManifestName(): string {
@@ -140,7 +141,7 @@ async function getReleaseAssetReadiness(
   if (signal?.aborted) {
     return 'unavailable'
   }
-  const key = `${tag}\0${assetName}\0${forceManualRedirect ? 1 : 0}`
+  const key = `${getActiveReleaseRepo()}\0${tag}\0${assetName}\0${forceManualRedirect ? 1 : 0}`
   const existing = inFlightAssetHeads.get(key)
   if (existing) {
     return (await raceWithAbort(existing, signal)) ?? 'unavailable'
@@ -149,8 +150,7 @@ async function getReleaseAssetReadiness(
   const isGitHubReleaseAsset =
     forceManualRedirect ||
     (process.platform === 'win32' &&
-      (isRelativeAsset ||
-        /^https:\/\/github\.com\/stablyai\/orca\/releases\/download\//i.test(assetName)))
+      (isRelativeAsset || assetName.startsWith(`${releasesDownloadBase()}/`)))
   const assetUrl = isRelativeAsset
     ? getReleaseAssetUrl(tag, assetName.split('/').findLast(Boolean) ?? assetName)
     : assetName

@@ -43,6 +43,7 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
+import { STATVIS_FORK_LATEST_DOWNLOAD_URL } from '../../../shared/statvis-fork'
 
 export type UpdaterSetupOptions = UpdateNudgeStore &
   UpdaterSettingsSource & {
@@ -253,7 +254,7 @@ export class UpdaterSetup {
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (feed.source === 'release') {
-      feed.pointAt('https://github.com/stablyai/orca/releases/latest/download')
+      feed.pointAt(STATVIS_FORK_LATEST_DOWNLOAD_URL)
     }
     if (this.isInitialized) {
       return
