@@ -14,6 +14,11 @@ on:
         description: Fork release tag (draft release must already exist)
         required: true
         type: string
+      # node-server-tests.yml reads it from github.event.inputs, so upstream's workflow_call inputs stay untouched.
+      self_hosted_mac:
+        description: Run the macOS arm64 jobs on config/statvis-fork/mac-runner.sh instead of GitHub's macos-15
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -38,7 +43,7 @@ jobs:
 
   build-mac:
     needs: orcad-template
-    runs-on: macos-15
+    runs-on: ${{ inputs.self_hosted_mac && 'statvis-mac' || 'macos-15' }}
     timeout-minutes: 150
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
@@ -57,7 +62,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: package.json
-          cache: pnpm
+          # A self-hosted build neither reads nor writes the caches hosted builds restore.
+          cache: ${{ !inputs.self_hosted_mac && 'pnpm' || '' }}
           cache-dependency-path: |
             pnpm-lock.yaml
             mobile/pnpm-lock.yaml
@@ -66,12 +72,14 @@ jobs:
         run: echo "ORCA_NODE_RUNTIME_CACHE_DIR=$HOME/Library/Caches/orca-node-runtime" >>"$GITHUB_ENV"
 
       - name: Cache the pinned Node runtime
+        if: ${{ !inputs.self_hosted_mac }}
         uses: actions/cache@v5
         with:
           path: ~/Library/Caches/orca-node-runtime
           key: orca-node-runtime-mac-${{ hashFiles('src/shared/node-runtime-pin.ts') }}
 
       - name: Cache electron-builder downloads
+        if: ${{ !inputs.self_hosted_mac }}
         uses: actions/cache@v5
         with:
           path: |
@@ -173,7 +181,8 @@ jobs:
 
   report-failure:
     needs: [orcad-template, build-mac]
-    if: failure() && github.repository == 'Statvis/orca'
+    # A job GitHub never found a runner for ends 'cancelled', which failure() does not count.
+    if: (failure() || contains(needs.*.result, 'cancelled')) && github.repository == 'Statvis/orca'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -187,5 +196,5 @@ jobs:
           open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [[ -z "$open" ]]; then
             gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --assignee jordanyeo \
-              --body "The fork build for ${{ inputs.tag }} failed: $RUN_URL. Fix the cause (often an upstream rename the fork code still uses), then re-run the sync with rebuild. The next successful publish closes this issue."
+              --body "The fork build for ${{ inputs.tag }} failed or was cancelled: $RUN_URL. Fix the cause (often an upstream rename the fork code still uses), then re-run the sync with rebuild. The next successful publish closes this issue."
           fi
