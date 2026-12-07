@@ -2,7 +2,7 @@ import type { TaskPageGroups } from './task-page-groups'
 import { useRef, useState, useEffect, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
-import { resolveVisibleTaskProvider } from '../../../../shared/work-items/task-providers'
+import { resolveVisibleTaskPageSource } from '../../../../shared/work-items/task-page-source'
 import type {
   GitLabTaskFilter,
   GitLabIssueFilter
@@ -22,8 +22,12 @@ export function useTaskPageProviderState(
   const t = useTranslate()
   const { settings, pageData } = groups.taskPage
   const { primaryRepo, selectedRepos } = groups.repoScope
-  const { visibleTaskProviders } = groups.listOptions
+  const { visibleSourceOptions, defaultTaskSource } = groups.listOptions
   const { preferredTaskSource, taskSource, setTaskSource } = groups.sourceState
+  const visibleTaskSources = useMemo(
+    () => visibleSourceOptions.map((source) => source.id),
+    [visibleSourceOptions]
+  )
   const taskSourceManuallyChangedRef = useRef(false)
   const lastPageTaskSourceRef = useRef(pageData.taskSource)
   const taskResumeAppliedRef = useRef(false)
@@ -43,23 +47,37 @@ export function useTaskPageProviderState(
       } else if (taskSourceManuallyChangedRef.current) {
         return
       }
-      setTaskSource(resolveVisibleTaskProvider(pageData.taskSource, visibleTaskProviders))
+      setTaskSource(
+        resolveVisibleTaskPageSource(pageData.taskSource, visibleTaskSources, defaultTaskSource)
+      )
     }
-  }, [pageData.taskSource, visibleTaskProviders, setTaskSource])
+  }, [defaultTaskSource, pageData.taskSource, visibleTaskSources, setTaskSource])
   useEffect(() => {
     if (taskSourceManuallyChangedRef.current) {
       return
     }
     // Why: GitLab/Linear availability hydrates after mount; restore the saved default once its provider check proves it can be shown.
-    if (visibleTaskProviders.includes(preferredTaskSource) && taskSource !== preferredTaskSource) {
+    if (visibleTaskSources.includes(preferredTaskSource) && taskSource !== preferredTaskSource) {
       setTaskSource(preferredTaskSource)
     }
-  }, [preferredTaskSource, taskSource, visibleTaskProviders, setTaskSource])
+  }, [preferredTaskSource, taskSource, visibleTaskSources, setTaskSource])
   useEffect(() => {
-    if (!visibleTaskProviders.includes(taskSource)) {
-      setTaskSource(resolveVisibleTaskProvider(settings?.defaultTaskSource, visibleTaskProviders))
+    if (!visibleTaskSources.includes(taskSource)) {
+      setTaskSource(
+        resolveVisibleTaskPageSource(
+          settings?.defaultTaskSource,
+          visibleTaskSources,
+          defaultTaskSource
+        )
+      )
     }
-  }, [settings?.defaultTaskSource, taskSource, visibleTaskProviders, setTaskSource])
+  }, [
+    defaultTaskSource,
+    settings?.defaultTaskSource,
+    taskSource,
+    visibleTaskSources,
+    setTaskSource
+  ])
 
   const projectModeVisible = taskSource === 'github'
   const [githubMode, setGithubMode] = useState<'items' | 'project'>('items')

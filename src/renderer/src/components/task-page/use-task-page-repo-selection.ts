@@ -31,6 +31,10 @@ import {
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { getTaskPageRepoSourceContext } from '../../lib/work-items/task-repo-source-context'
+import type { SourceOption } from '@/components/task-page/task-page-localized-options'
+import { usePluginTaskSources } from '@/store/plugins/task-sources/plugin-task-sources'
+import { resolvePluginPanelIcon } from '@/components/right-sidebar/plugin-panels/plugin-panel-activity-items'
+import { isPluginTaskSourceId } from '../../../../shared/work-items/task-page-source'
 
 const readLocalizedOptions = () => ({
   sourceOptions: getSourceOptions(),
@@ -54,6 +58,7 @@ export function useTaskPageRepoSelection(
     groups.providerStatus
   const { updateSettings } = appStoreActions
   const eligibleRepos = useMemo(() => getTaskEligibleRepos(repos), [repos])
+  const pluginTaskSources = usePluginTaskSources()
 
   const resolvedInitialSelection = useMemo<ReadonlySet<string>>(
     () =>
@@ -155,9 +160,23 @@ export function useTaskPageRepoSelection(
     ]
   )
   const localizedOptions = recomputeOn([languageRevision], readLocalizedOptions)
-  const { sourceOptions } = localizedOptions
+  const sourceOptions = useMemo<SourceOption[]>(
+    () => [
+      ...localizedOptions.sourceOptions,
+      ...pluginTaskSources.map((provider) => {
+        const Icon = resolvePluginPanelIcon(provider.icon)
+        return { id: provider.sourceId, label: provider.title, Icon }
+      })
+    ],
+    [localizedOptions.sourceOptions, pluginTaskSources]
+  )
   const visibleSourceOptions = useMemo(
-    () => sourceOptions.filter((source) => visibleTaskProviders.includes(source.id)),
+    () =>
+      sourceOptions.filter(
+        (source) =>
+          isPluginTaskSourceId(source.id) ||
+          visibleTaskProviders.some((provider) => provider === source.id)
+      ),
     [sourceOptions, visibleTaskProviders]
   )
   const hideTaskSource = useCallback(
@@ -210,6 +229,7 @@ export function useTaskPageRepoSelection(
       defaultTaskSource,
       visibleTaskProviders,
       ...localizedOptions,
+      sourceOptions,
       visibleSourceOptions,
       hideTaskSource
     }
