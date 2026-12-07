@@ -22,7 +22,10 @@ import type {
 } from '../../../shared/agent-status/presentation/agent-list-status'
 import {
   WORKSPACE_WINDOW_METADATA_CHANNEL,
-  type WorkspaceWindowMetadata
+  WORKSPACE_WINDOW_COORDINATOR_DISPATCHES_CHANNEL,
+  type WorkspaceWindowMetadata,
+  type WorkspaceWindowCoordinator,
+  type WorkspaceWindowDispatch
 } from '../../../shared/workspace-window-metadata'
 import type { PreloadApi } from '../../api-types'
 
@@ -177,6 +180,10 @@ export const uiClipboardAndWindowControlsApi = {
   setWorkspaceWindowMetadata: (metadata: WorkspaceWindowMetadata): void => {
     ipcRenderer.send(WORKSPACE_WINDOW_METADATA_CHANNEL, metadata)
   },
+  readWorkspaceWindowCoordinatorDispatches: (
+    coordinator: WorkspaceWindowCoordinator
+  ): Promise<WorkspaceWindowDispatch[]> =>
+    ipcRenderer.invoke(WORKSPACE_WINDOW_COORDINATOR_DISPATCHES_CHANNEL, coordinator),
   setMarkdownEditorFocused: (focused: boolean): void => {
     ipcRenderer.send('ui:setMarkdownEditorFocused', focused)
   },
