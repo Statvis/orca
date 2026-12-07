@@ -61,7 +61,7 @@ describe('workspace window metadata', () => {
       { displayName: 'stevie-vs-orca', repoName: 'orca', localPath: '/tmp/orca/worktree' }
     )
     expect(setRepresentedFilename).toHaveBeenLastCalledWith('/tmp/orca/worktree')
-    expect(setTitle).toHaveBeenLastCalledWith('stevie-vs-orca — orca — Orca: local-dev')
+    expect(setTitle).toHaveBeenLastCalledWith('orca — stevie-vs-orca — Orca: local-dev')
 
     listener({ sender: { id: 42 } }, { displayName: null, localPath: null })
     expect(setRepresentedFilename).toHaveBeenLastCalledWith('')
@@ -75,13 +75,13 @@ describe('workspace window metadata', () => {
   })
 
   it.each([
-    { displayName: 'main', repoName: 'orca', title: 'main — orca — Orca' },
+    { displayName: 'main', repoName: 'orca', title: 'orca — main — Orca' },
     { displayName: 'orca', repoName: 'orca', title: 'orca — Orca' },
     { displayName: 'Notes', repoName: undefined, title: 'Notes — Orca' },
     {
       displayName: 'remote-task',
       repoName: 'remote-repo',
-      title: 'remote-task — remote-repo — Orca'
+      title: 'remote-repo — remote-task — Orca'
     },
     { displayName: null, repoName: 'orca', title: 'Orca' }
   ])('formats the window title as $title', ({ displayName, repoName, title }) => {
