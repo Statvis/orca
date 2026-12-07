@@ -482,6 +482,78 @@ ones the user added themselves. Each one has a `name` and either a `url` (a remo
   update again. Disabling or uninstalling the plugin removes them and signs them out.
 - When a name is already taken on that host, Orca gives yours a free one (`acme-2`).
 
+### Task sources
+
+`contributes.taskSources` adds a source to the Tasks page, beside GitHub, GitLab, Linear and
+Jira. Each names a worker command; Orca calls it with a request and draws the snapshot it returns.
+It needs `main` (the `trusted-worker` profile):
+
+```json
+"main": "main.mjs",
+"contributes": {
+  "commands": [{ "id": "acme.tasks", "title": "Acme: Tasks" }],
+  "taskSources": [{ "id": "work", "title": "Acme", "icon": "flag", "command": "acme.tasks" }]
+}
+```
+
+```js
+orca.commands.register('acme.tasks', async (request) => {
+  // request: { source: 'work', type: 'load' }
+  //        | { source, type: 'create', title, groupId?, dueString?, urgent? }
+  //        | { source, type: 'setCompleted', taskId, completed }
+  //        | { source, type: 'setSubtaskCompleted', taskId, subtaskId, completed }
+  //        | { source, type: 'update', taskId, title?, description?, dueString?, urgent?, groupId? }
+  if (request.type === 'setCompleted') await acme.complete(request.taskId, request.completed)
+  return {
+    accountLabel: 'Acme · Dana',
+    canCreate: true,
+    groupChoices: [{ id: 'web', title: 'Web' }],
+    noGroupLabel: 'Inbox',
+    groups: [
+      {
+        id: 'inbox',
+        title: 'Inbox',
+        tasks: [
+          {
+            id: 't1',
+            title: 'Fix the login redirect',
+            status: 'open', // or 'completed'
+            statusLabel: 'In review',
+            dueDate: 'Tue', // shown as given
+            dueValue: '2026-12-09', // what the due field starts from when editing
+            groupId: null, // the groupChoices id it is under; null for none
+            urgent: true,
+            tags: ['web'],
+            subtasks: [{ id: 's1', title: 'Add a test', completed: false }],
+            url: 'https://acme.dev/t/1',
+            workspace: { id: 'identity:…', name: 'login-redirect' },
+            editable: ['title', 'description', 'dueDate', 'urgent', 'group']
+          }
+        ]
+      }
+    ]
+  }
+})
+```
+
+- Every request answers with the full snapshot, so the page redraws from it after each change.
+  Orca checks it against the shape above and shows an error instead of a malformed list.
+- `configured: false` with `setup: { message, command?, actionLabel? }` shows a setup notice in
+  place of tasks; its button runs one of your own commands, such as one that opens your panel.
+  Keep tokens in `secrets`; the Tasks page never handles credentials.
+- `canCreate: true` shows an add-task form. `groupChoices` are offered as where a task goes, sent
+  as `groupId`, both when adding and when moving a task; `noGroupLabel` names the choice that
+  takes it out of every group (`groupId: null`).
+- A task's title opens a drawer that edits the fields in `editable`, one `update` request per
+  change with only that field. `dueString: ''` clears the date; free text such as `tomorrow` is
+  yours to parse. Set `descriptionTruncated: true` when `description` is shortened, so the
+  drawer does not overwrite the full text. `notice` shows once above the list, for what a change
+  could not do.
+- `workspace.id` is an id `workspace.list` gives; the row then opens that workspace instead of
+  offering **Start workspace**. `readOnly: true` hides the complete toggle and editing.
+- The page loads when the source is shown and on **Refresh**; nothing polls.
+- The command stays out of the command palette and shortcuts, which can't pass a request.
+
 ## 2. Load it while you work
 
 From the plugin folder, run:
@@ -786,7 +858,6 @@ These `contributes` keys are reserved: a manifest may list them only as empty ar
 their format ships. Each is planned as declared data that Orca renders and enforces, not
 arbitrary plugin UI:
 
-- `taskSources`: issue and task providers such as Asana, Linear or Jira, filled by a worker.
 - `connections`: account providers with a host-run sign-in.
 - `agentHarnesses`: new coding-agent harnesses described as data.
 - `sidebarCards`: declarative left-sidebar cards whose values a worker updates.
