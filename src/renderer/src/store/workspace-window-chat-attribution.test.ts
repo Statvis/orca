@@ -1,65 +1,97 @@
 import { describe, expect, it } from 'vitest'
 import {
-  pickChatWorkerAttribution,
-  SETTLED_WORKER_ATTRIBUTION_MS
+  pickWorkerAttribution,
+  dispatchEvents,
+  sessionWorkerEvents,
+  SETTLED_WORKER_ATTRIBUTION_MS,
+  type WorkerEvent
 } from './workspace-window-chat-attribution'
 
 const NOW = 1_000_000_000
 const MIN = 60_000
 
-type Worker = Parameters<typeof pickChatWorkerAttribution>[0][number]
-
-function worker(overrides: Partial<Worker>): Worker {
+function event(overrides: Partial<WorkerEvent>): WorkerEvent {
   return {
     worktreeId: 'wt-a',
-    host: 'local',
-    state: 'working',
+    running: true,
     startedAt: NOW - 60 * MIN,
     settledAt: null,
     ...overrides
   }
 }
 
-describe('pickChatWorkerAttribution', () => {
-  it('returns nothing for a chat without workers', () => {
-    expect(pickChatWorkerAttribution([], 'bot', NOW)).toEqual({ worktreeId: null, revisitAt: null })
-  })
-
-  it('picks the most recently started running worker', () => {
-    const workers = [
-      worker({ worktreeId: 'wt-old', startedAt: NOW - 30 * MIN }),
-      worker({ worktreeId: 'wt-new', startedAt: NOW - 5 * MIN })
+describe('pickWorkerAttribution', () => {
+  it('takes the latest start or finish, finished workers only within the settle window', () => {
+    const events = [
+      event({ worktreeId: 'wt-running', startedAt: NOW - 30 * MIN }),
+      event({ worktreeId: 'wt-done', running: false, settledAt: NOW - 2 * MIN }),
+      event({
+        worktreeId: 'wt-stale',
+        running: false,
+        settledAt: NOW - SETTLED_WORKER_ATTRIBUTION_MS
+      })
     ]
-    expect(pickChatWorkerAttribution(workers, 'bot', NOW).worktreeId).toBe('wt-new')
-  })
-
-  it('prefers a worker that just finished over one started earlier', () => {
-    const workers = [
-      worker({ worktreeId: 'wt-running', startedAt: NOW - 30 * MIN }),
-      worker({ worktreeId: 'wt-done', state: 'completed', settledAt: NOW - 2 * MIN })
-    ]
-    expect(pickChatWorkerAttribution(workers, 'bot', NOW)).toEqual({
-      worktreeId: 'wt-done',
+    expect(pickWorkerAttribution(events, 'bot', NOW)).toEqual({
+      target: { worktreeId: 'wt-done' },
       revisitAt: NOW - 2 * MIN + SETTLED_WORKER_ATTRIBUTION_MS
     })
+    expect(
+      pickWorkerAttribution(events, 'bot', NOW + SETTLED_WORKER_ATTRIBUTION_MS).target
+    ).toEqual({ worktreeId: 'wt-running' })
   })
 
-  it('drops settled workers once their window passes', () => {
-    const settledAt = NOW - SETTLED_WORKER_ATTRIBUTION_MS
-    const workers = [worker({ state: 'completed', settledAt })]
-    expect(pickChatWorkerAttribution(workers, 'bot', NOW)).toEqual({
-      worktreeId: null,
-      revisitAt: null
+  it('skips the coordinator folder but keeps a paired-server worktree with the same id', () => {
+    const events = [
+      event({ worktreeId: 'bot', startedAt: NOW }),
+      event({ worktreeId: 'bot', executionHostId: 'runtime:stevie', startedAt: NOW - MIN })
+    ]
+    expect(pickWorkerAttribution(events, 'bot', NOW).target).toEqual({
+      worktreeId: 'bot',
+      executionHostId: 'runtime:stevie'
     })
   })
+})
 
-  it('ignores remote workers, workers without a worktree and the chat folder itself', () => {
+describe('worker events', () => {
+  it('places feed and remote dispatch workers on the host that owns their worktree', () => {
+    const base = { state: 'working' as const, startedAt: NOW, settledAt: null }
     const workers = [
-      worker({ worktreeId: 'wt-remote', host: 'remote', startedAt: NOW }),
-      worker({ worktreeId: null, startedAt: NOW }),
-      worker({ worktreeId: 'bot', startedAt: NOW }),
-      worker({ worktreeId: 'wt-local', startedAt: NOW - 10 * MIN })
+      { ...base, worktreeId: 'wt-local', host: 'local' as const },
+      { ...base, worktreeId: 'wt-fed', host: 'remote' as const, hostEnvironmentId: 'env 1' },
+      { ...base, worktreeId: 'wt-nohost', host: 'remote' as const }
     ]
-    expect(pickChatWorkerAttribution(workers, 'bot', NOW).worktreeId).toBe('wt-local')
+    expect(sessionWorkerEvents(workers, { kind: 'local' }).map((e) => e.executionHostId)).toEqual([
+      undefined,
+      'runtime:env%201'
+    ])
+    expect(
+      sessionWorkerEvents(workers, { kind: 'environment', environmentId: 'srv' }).map(
+        (e) => e.executionHostId
+      )
+    ).toEqual(['runtime:srv'])
+    expect(
+      dispatchEvents([
+        { environmentId: null, worktreeId: 'wt', running: true, startedAt: 1, settledAt: null }
+      ])[0]?.executionHostId
+    ).toBeUndefined()
+    expect(
+      dispatchEvents([
+        {
+          environmentId: 'stevie',
+          worktreeId: 'r::/w/statvis/grunt',
+          running: false,
+          startedAt: 1,
+          settledAt: 2
+        }
+      ])
+    ).toEqual([
+      {
+        worktreeId: 'r::/w/statvis/grunt',
+        executionHostId: 'runtime:stevie',
+        running: false,
+        startedAt: 1,
+        settledAt: 2
+      }
+    ])
   })
 })

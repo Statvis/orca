@@ -1,48 +1,148 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
-import { useFocusedChatWorkers } from '@/lib/focused-chat-workers'
+import type { AppState } from '@/store/types'
+import { selectFocusedTab } from '@/lib/focused-chat-workers'
 import {
-  selectWorkspaceWindowMetadata,
-  type WorkspaceWindowAttribution
-} from '@/store/workspace-window-metadata-selector'
-import { pickChatWorkerAttribution } from '@/store/workspace-window-chat-attribution'
-import { toRuntimeExecutionHostId } from '../../../shared/execution-host/execution-host'
+  rereadOrchestrationSessionWorkersOnNewRow,
+  useOrchestrationSessionsWorkers
+} from '@/lib/orchestration-session-workers'
+import {
+  structuredAgentSessionOwnerForTab,
+  structuredAgentSessionTargetForHost
+} from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { selectWorkspaceWindowMetadata } from '@/store/workspace-window-metadata-selector'
+import {
+  pickWorkerAttribution,
+  dispatchEvents,
+  sessionWorkerEvents,
+  type WorkerAttribution
+} from '@/store/workspace-window-chat-attribution'
+import { isStructuredTab } from '../../../shared/agent-session/view/structured-agent-session-tab'
+import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { WorkspaceWindowDispatch } from '../../../shared/workspace-window-metadata'
+
+const LOCAL: RuntimeClientTarget = { kind: 'local' }
+const NO_WORKERS: readonly OrchestrationSessionWorker[] = []
+const NO_DISPATCHES: readonly WorkspaceWindowDispatch[] = []
+// These rows announce nothing to the renderer; a cheap indexed read while a coordinator is focused.
+const DISPATCH_POLL_MS = 30_000
+
+type Coordinator = { sessionId: string | null; paneKey: string | null; owner: string | null }
+
+/** The orchestration session behind the focused tab: a chat, or the agent in a terminal's active pane. */
+function selectFocusedCoordinator(state: AppState): Coordinator | null {
+  const tab = selectFocusedTab(state, state.activeWorktreeId)
+  if (!tab) {
+    return null
+  }
+  if (isStructuredTab(tab)) {
+    return {
+      sessionId: tab.entityId,
+      paneKey: null,
+      owner: structuredAgentSessionOwnerForTab(state, tab)
+    }
+  }
+  if (tab.contentType !== 'terminal') {
+    return null
+  }
+  const leafId = state.terminalLayoutsByTabId[tab.entityId]?.activeLeafId
+  const paneKey = leafId ? `${tab.entityId}:${leafId}` : null
+  const status = paneKey ? state.agentStatusByPaneKey.get(paneKey) : undefined
+  // Only an agent pane coordinates workers; a plain shell keeps its worktree.
+  return status
+    ? {
+        sessionId: status.orcaSessionId ?? null,
+        paneKey,
+        owner: tab.executionHostId ?? state.activeWorkspaceExecutionHostId ?? null
+      }
+    : null
+}
+
+function useCoordinatorDispatches(
+  coordinator: Coordinator | null,
+  target: RuntimeClientTarget,
+  workers: readonly OrchestrationSessionWorker[]
+): readonly WorkspaceWindowDispatch[] {
+  const [read, setRead] = useState<{
+    key: string
+    dispatches: readonly WorkspaceWindowDispatch[]
+  } | null>(null)
+  // This runtime's records cover only coordinators it hosts.
+  const orcaSessionId = target.kind === 'local' ? (coordinator?.sessionId ?? null) : null
+  const paneKey = target.kind === 'local' ? (coordinator?.paneKey ?? null) : null
+  const key = orcaSessionId || paneKey ? `${orcaSessionId}\n${paneKey}` : null
+  useEffect(() => {
+    if (!key) {
+      return
+    }
+    let cancelled = false
+    const reread = (): void => {
+      void window.api.ui
+        .readWorkspaceWindowCoordinatorDispatches({ orcaSessionId, paneKey })
+        .then((dispatches) => {
+          if (!cancelled) {
+            setRead({ key, dispatches })
+          }
+        })
+        .catch(() => {})
+    }
+    reread()
+    const timer = setInterval(reread, DISPATCH_POLL_MS)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+    // `workers` changing is the cue a start or finish just happened.
+  }, [key, orcaSessionId, paneKey, workers])
+  return read && read.key === key ? read.dispatches : NO_DISPATCHES
+}
 
 export function WorkspaceWindowMetadataSyncGate(): null {
-  // Not visible: the chat on screen already feeds and polls these workers.
-  const { target, workers } = useFocusedChatWorkers(false)
-  const chatWorkspaceId = useAppStore((state) => state.activeWorktreeId)
-  const [worktreeId, setWorktreeId] = useState<string | null>(null)
+  const coordinator = useAppStore(useShallow(selectFocusedCoordinator))
+  const sessionId = coordinator?.sessionId ?? null
+  const target = useMemo(
+    () => structuredAgentSessionTargetForHost(coordinator?.owner) ?? LOCAL,
+    [coordinator?.owner]
+  )
+  const sessionIds = useMemo(() => (sessionId ? [sessionId] : []), [sessionId])
+  // Not visible: an on-screen chat already polls; host notices keep the rest current.
+  const workers =
+    useOrchestrationSessionsWorkers(target, sessionIds, { visible: false }).get(sessionId ?? '') ??
+    NO_WORKERS
+  useEffect(() => {
+    // A terminal's agent has no reader of its own: one first read, then host notices.
+    if (sessionId) {
+      rereadOrchestrationSessionWorkersOnNewRow(target, sessionId)
+    }
+  }, [target, sessionId])
+  const dispatches = useCoordinatorDispatches(coordinator, target, workers)
+  const coordinatorWorkspaceId = useAppStore((state) => state.activeWorktreeId)
+
+  const [pick, setPick] = useState<WorkerAttribution['target']>(null)
   const [agedOut, setAgedOut] = useState(0)
   useEffect(() => {
-    const pick = pickChatWorkerAttribution(workers, chatWorkspaceId, Date.now())
-    setWorktreeId(pick.worktreeId)
-    if (pick.revisitAt === null) {
+    const events = [...sessionWorkerEvents(workers, target), ...dispatchEvents(dispatches)]
+    const next = pickWorkerAttribution(events, coordinatorWorkspaceId, Date.now())
+    setPick((current) =>
+      current?.worktreeId === next.target?.worktreeId &&
+      current?.executionHostId === next.target?.executionHostId
+        ? current
+        : next.target
+    )
+    if (next.revisitAt === null) {
       return
     }
     // Re-pick once a settled worker ages out.
     const timer = setTimeout(
       () => setAgedOut((count) => count + 1),
-      Math.max(0, pick.revisitAt - Date.now())
+      Math.max(0, next.revisitAt - Date.now())
     )
     return () => clearTimeout(timer)
-  }, [workers, chatWorkspaceId, agedOut])
+  }, [workers, dispatches, target, coordinatorWorkspaceId, agedOut])
 
-  const attribution = useMemo<WorkspaceWindowAttribution | null>(() => {
-    if (!worktreeId) {
-      return null
-    }
-    return target.kind === 'environment'
-      ? {
-          worktreeId,
-          executionHostId: toRuntimeExecutionHostId(target.environmentId)
-        }
-      : { worktreeId }
-  }, [worktreeId, target])
-  const metadata = useAppStore(
-    useShallow((state) => selectWorkspaceWindowMetadata(state, attribution))
-  )
+  const metadata = useAppStore(useShallow((state) => selectWorkspaceWindowMetadata(state, pick)))
 
   useEffect(() => {
     window.api.ui.setWorkspaceWindowMetadata(metadata)
