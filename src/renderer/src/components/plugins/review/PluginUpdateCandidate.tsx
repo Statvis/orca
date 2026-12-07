@@ -68,6 +68,9 @@ const contributionGrowthLabel = (point: PluginContributionPoint, t: Translate): 
   if (point === 'vmRecipes') {
     return t('auto.components.settings.PluginUpdateAllDialog.newRecipes', 'Machine recipes')
   }
+  if (point === 'taskSources') {
+    return t('auto.components.settings.PluginUpdateAllDialog.newTaskSources', 'Task sources')
+  }
   if (point === 'mcpServers') {
     return t('auto.components.settings.PluginUpdateAllDialog.newMcpServers', 'MCP servers')
   }
