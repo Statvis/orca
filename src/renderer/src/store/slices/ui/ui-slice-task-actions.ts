@@ -24,12 +24,24 @@ import { resolveVisibleTaskProvider } from '../../../../../shared/work-items/tas
 import type { AppState, AppStoreGet, AppStoreSet } from '../../types'
 import type { TaskSourceContext } from '#shared/work-items/task-source-context'
 import {
+  isPluginTaskSourceId,
+  type TaskPageSource
+} from '../../../../../shared/work-items/task-page-source'
+import {
   linearListExtent,
   linearTeamIdsForHost,
   storedLinearTeamSelection
 } from '../linear/linear-team-choice'
 
 const LINEAR_TASK_PREFETCH_LIMIT = 36
+
+/** Plugin sources show as requested; built-in ones fall back as the page resolves them. */
+function shownTaskPageSource(
+  state: Parameters<typeof taskPageShownSource>[0],
+  requested: TaskPageSource | undefined
+): TaskPageSource {
+  return isPluginTaskSourceId(requested) ? requested : taskPageShownSource(state, requested)
+}
 
 function prefetchLinearIssueList(state: AppState, sourceContext: TaskSourceContext | null): void {
   // Why: TaskPage no longer exposes Linear preset filters; keep prefetch aligned with the default unsearched issue list.
@@ -71,7 +83,7 @@ export function createUiTaskActions(set: AppStoreSet, get: AppStoreGet): Partial
     consumedTaskOpenActNonce: 0,
     recordTaskOpenAct: (requested) =>
       set((state) => {
-        const source = taskPageShownSource(state, requested)
+        const source = shownTaskPageSource(state, requested)
         const nonce = state.taskOpenAct.nonce + 1
         // A re-entry into the source the mounted page already shows runs no list pass, so a later
         // background pass must not take it as the user's act. An unspent entry is kept for
@@ -79,7 +91,7 @@ export function createUiTaskActions(set: AppStoreSet, get: AppStoreGet): Partial
         const runsNoPass =
           state.activeView === 'tasks' &&
           state.consumedTaskOpenActNonce >= state.taskOpenAct.nonce &&
-          taskPageShownSource(state, state.taskPageData.taskSource) === source
+          shownTaskPageSource(state, state.taskPageData.taskSource) === source
         return {
           taskOpenAct: { nonce, source },
           ...(runsNoPass ? { consumedTaskOpenActNonce: nonce } : {})
@@ -88,10 +100,14 @@ export function createUiTaskActions(set: AppStoreSet, get: AppStoreGet): Partial
     consumeTaskOpenAct: (source, shownProviders) => {
       const { taskOpenAct, consumedTaskOpenActNonce } = get()
       // A stale preflight may record a source the page then hides.
-      const entered = shownProviders
-        ? resolveVisibleTaskProvider(taskOpenAct.source, shownProviders)
-        : taskOpenAct.source
+      // An entry into a plugin source is no built-in list's entry, so none of them spends it.
+      const entered = isPluginTaskSourceId(taskOpenAct.source)
+        ? null
+        : shownProviders
+          ? resolveVisibleTaskProvider(taskOpenAct.source, shownProviders)
+          : taskOpenAct.source
       if (
+        entered === null ||
         taskOpenAct.nonce <= consumedTaskOpenActNonce ||
         (source !== undefined && source !== entered)
       ) {
@@ -172,7 +188,7 @@ export function createUiTaskActions(set: AppStoreSet, get: AppStoreGet): Partial
       }))
       // Warm work-item SWR cache during first render so the page effect joins it (~300–800ms saved).
       const state = get()
-      const resolvedSource = taskPageShownSource(state, data.taskSource)
+      const resolvedSource = shownTaskPageSource(state, data.taskSource)
       const resolvedMode = state.taskResumeState?.githubMode ?? 'items'
       if (resolvedSource === 'github' && resolvedMode === 'items') {
         const eligibleRepos = getTaskEligibleRepos(state.repos)
