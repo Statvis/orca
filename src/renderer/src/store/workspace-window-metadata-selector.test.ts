@@ -132,3 +132,76 @@ describe('selectWorkspaceWindowMetadata', () => {
     }
   })
 })
+
+describe('selectWorkspaceWindowMetadata worker attribution', () => {
+  const botFolder = {
+    displayName: 'Hazel',
+    repoId: 'folder-workspace:hazel',
+    hostId: 'local' as const,
+    path: '/Users/example/.orca/bots/hazel'
+  }
+  const localStatvis = createRepo({
+    id: 'statvis-local',
+    displayName: 'statvis',
+    path: '/Users/example/statvis-dev/statvis'
+  })
+  const serverStatvis = createRepo({
+    id: 'statvis-server',
+    displayName: 'statvis',
+    path: '/home/dev/statvis',
+    executionHostId: 'runtime:stevie'
+  })
+  const serverWorktree = {
+    displayName: 'Shell nav: Portfolio Home (#36859)',
+    repoId: 'statvis-server',
+    hostId: 'runtime:stevie' as const,
+    path: '/home/dev/orca/workspaces/statvis/grunt'
+  }
+  const lookup = vi.fn((id: string, hostId?: string) =>
+    id === 'bot'
+      ? botFolder
+      : id === 'wt-grunt' && hostId === 'runtime:stevie'
+        ? serverWorktree
+        : undefined
+  )
+  const state = (): SelectorState =>
+    createState({
+      activeWorktreeId: 'bot',
+      repos: [localStatvis, serverStatvis],
+      getKnownWorktreeById: lookup
+    })
+
+  it('names a paired-server worktree by repo and display name, with the local checkout as its path', () => {
+    expect(
+      selectWorkspaceWindowMetadata(state(), {
+        worktreeId: 'wt-grunt',
+        executionHostId: 'runtime:stevie'
+      })
+    ).toEqual({
+      displayName: 'Shell nav: Portfolio Home (#36859)',
+      repoName: 'statvis',
+      localPath: '/Users/example/statvis-dev/statvis'
+    })
+  })
+
+  it('names an unlisted paired-server worktree from its id', () => {
+    expect(
+      selectWorkspaceWindowMetadata(state(), {
+        worktreeId: 'unknown-repo::/home/dev/orca/workspaces/statvis/trevally',
+        executionHostId: 'runtime:stevie'
+      })
+    ).toEqual({
+      displayName: 'trevally',
+      repoName: 'statvis',
+      localPath: '/Users/example/statvis-dev/statvis'
+    })
+  })
+
+  it('falls back to the active workspace when a local worktree is unknown', () => {
+    expect(selectWorkspaceWindowMetadata(state(), { worktreeId: 'wt-gone' })).toEqual({
+      displayName: 'Hazel',
+      repoName: null,
+      localPath: '/Users/example/.orca/bots/hazel'
+    })
+  })
+})
