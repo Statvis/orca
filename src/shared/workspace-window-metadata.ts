@@ -21,3 +21,37 @@ export type WorkspaceWindowDispatch = {
   startedAt: number
   settledAt: number | null
 }
+
+/** A Dispatch whose worker hasn't finished. */
+export const RUNNING_DISPATCH_STATUSES: ReadonlySet<string> = new Set(['pending', 'dispatched'])
+
+/** Orchestration rows mix SQLite `datetime('now')` (UTC, no zone) with ISO strings. */
+export function orchestrationTimestampMs(value: string | null): number | null {
+  if (!value) {
+    return null
+  }
+  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
+  const ms = Date.parse(zoned ? value : `${value.replace(' ', 'T')}Z`)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/** A Dispatch row as the picker reads it; null without a worktree or start. */
+export function workspaceWindowDispatch(
+  environmentId: string | null,
+  worktreeId: string | null,
+  running: boolean,
+  started: string | null,
+  settled: string | null
+): WorkspaceWindowDispatch | null {
+  const startedAt = orchestrationTimestampMs(started)
+  if (!worktreeId || startedAt === null) {
+    return null
+  }
+  return {
+    environmentId,
+    worktreeId,
+    running,
+    startedAt,
+    settledAt: running ? null : (orchestrationTimestampMs(settled) ?? startedAt)
+  }
+}
