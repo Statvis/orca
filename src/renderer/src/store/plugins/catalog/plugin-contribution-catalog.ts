@@ -248,13 +248,13 @@ export function collectInstalledPluginTabKeys(
 export function collectActivePluginCommands(
   plugins: readonly PluginHostListEntry[]
 ): ActivePluginCommand[] {
-  return plugins
-    .filter(isLivePlugin)
-    .flatMap((plugin) =>
-      plugin.commands.map((command) =>
-        fromPlugin(plugin, command, installedPluginDisplayNames(plugins))
-      )
-    )
+  return plugins.filter(isLivePlugin).flatMap((plugin) => {
+    // Why: a task source's command answers the Tasks page and needs its request as arguments.
+    const taskSourceCommands = new Set(plugin.taskSources?.map((source) => source.command))
+    return plugin.commands
+      .filter((command) => !taskSourceCommands.has(command.id))
+      .map((command) => fromPlugin(plugin, command, installedPluginDisplayNames(plugins)))
+  })
 }
 
 export function collectEditablePluginCommands(
