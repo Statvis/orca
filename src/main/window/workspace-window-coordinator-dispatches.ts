@@ -1,6 +1,8 @@
 import { ipcMain, BrowserWindow } from 'electron'
 import {
   WORKSPACE_WINDOW_COORDINATOR_DISPATCHES_CHANNEL,
+  RUNNING_DISPATCH_STATUSES,
+  workspaceWindowDispatch,
   type WorkspaceWindowCoordinator,
   type WorkspaceWindowDispatch
 } from '../../shared/workspace-window-metadata'
@@ -8,7 +10,6 @@ import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-
 import { isRemoteDispatchTerminal } from '../runtime/orchestration/db/remote-owned/remote-dispatch-records'
 
 const READ_LIMIT = 50
-const ACTIVE_STATUSES = new Set(['pending', 'dispatched'])
 
 type RemoteRow = {
   environment_id: string
@@ -28,38 +29,6 @@ type PaneRow = {
   remote_worktree_id: string | null
 }
 
-/** Orchestration rows mix SQLite `datetime('now')` (UTC, no zone) with ISO strings. */
-export function orchestrationTimestampMs(value: string | null): number | null {
-  if (!value) {
-    return null
-  }
-  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-  const ms = Date.parse(zoned ? value : `${value.replace(' ', 'T')}Z`)
-  return Number.isFinite(ms) ? ms : null
-}
-
-function dispatch(
-  environmentId: string | null,
-  worktreeId: string | null,
-  running: boolean,
-  started: string,
-  settled: string | null
-): WorkspaceWindowDispatch[] {
-  const startedAt = orchestrationTimestampMs(started)
-  if (!worktreeId || startedAt === null) {
-    return []
-  }
-  return [
-    {
-      environmentId,
-      worktreeId,
-      running,
-      startedAt,
-      settledAt: running ? null : (orchestrationTimestampMs(settled) ?? startedAt)
-    }
-  ]
-}
-
 /** Paired-server dispatches a chat or pane started, and the local ones a pane started (a chat's come from its feed). */
 export function readCoordinatorDispatches(
   db: Pick<OrchestrationDb, 'db'>,
@@ -76,15 +45,16 @@ export function readCoordinatorDispatches(
        ORDER BY rowid DESC LIMIT ?`
     )
     .all(coordinator.orcaSessionId, coordinator.paneKey, READ_LIMIT) as RemoteRow[]
-  const dispatches = remote.flatMap((row) =>
-    // Why: a settled record's last write is the server's final state.
-    dispatch(
-      row.environment_id,
-      row.worktree_id,
-      !isRemoteDispatchTerminal(row),
-      row.created_at,
-      row.updated_at
-    )
+  const dispatches = remote.flatMap(
+    (row) =>
+      // Why: a settled record's last write is the server's final state.
+      workspaceWindowDispatch(
+        row.environment_id,
+        row.worktree_id,
+        !isRemoteDispatchTerminal(row),
+        row.created_at,
+        row.updated_at
+      ) ?? []
   )
   if (!coordinator.paneKey) {
     return dispatches
@@ -101,14 +71,15 @@ export function readCoordinatorDispatches(
     )
     .all(coordinator.paneKey, READ_LIMIT) as PaneRow[]
   return dispatches.concat(
-    local.flatMap((row) =>
-      dispatch(
-        row.environment_id,
-        row.environment_id ? row.remote_worktree_id : row.worktree_id,
-        ACTIVE_STATUSES.has(row.status),
-        row.started_at,
-        row.completed_at
-      )
+    local.flatMap(
+      (row) =>
+        workspaceWindowDispatch(
+          row.environment_id,
+          row.environment_id ? row.remote_worktree_id : row.worktree_id,
+          RUNNING_DISPATCH_STATUSES.has(row.status),
+          row.started_at,
+          row.completed_at
+        ) ?? []
     )
   )
 }
