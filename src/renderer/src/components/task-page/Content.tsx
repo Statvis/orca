@@ -8,6 +8,8 @@ import { TaskPageGitHubList } from './github/listing/List'
 import { TaskPageGitLabTodoList } from './gitlab/TodoList'
 import { TaskPageGitLabItemList } from './gitlab/ItemList'
 import { TaskPageJiraContent } from './jira/Content'
+import { PluginTaskSourceContent } from './plugin-source/Content'
+import { isPluginTaskSourceId } from '../../../../shared/work-items/task-page-source'
 export function TaskPageContent({
   model
 }: {
@@ -75,6 +77,8 @@ export function TaskPageContent({
     <TaskPageGitLabTodoList model={model} />
   ) : taskSource === 'gitlab' ? (
     <TaskPageGitLabItemList model={model} />
+  ) : isPluginTaskSourceId(taskSource) ? (
+    <PluginTaskSourceContent model={model} />
   ) : (
     <TaskPageJiraContent model={model} />
   )
