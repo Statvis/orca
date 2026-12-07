@@ -6,9 +6,10 @@ import { useAppStore } from '@/store'
 import { getTaskPresetQuery } from '../../../../shared/work-items/task-preset-query'
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import {
-  type TaskProvider,
-  resolveVisibleTaskProvider
-} from '../../../../shared/work-items/task-providers'
+  resolveVisibleTaskPageSource,
+  type TaskPageSource
+} from '../../../../shared/work-items/task-page-source'
+import { readPreferredPluginTaskSource } from './plugin-source/plugin-task-source-preference'
 import type { TaskSourceContext } from '../../../../shared/work-items/task-source-context'
 import type { RuntimeProviderPreflightStatus } from '@/components/task-page/source-selection/task-source-provider-availability'
 import { buildExecutionHostRegistry } from '../../../../shared/execution-host/execution-host-registry'
@@ -30,8 +31,12 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
     runtimeStatusByEnvironmentId,
     selectedRepos,
     defaultTaskSource,
-    visibleTaskProviders
+    visibleSourceOptions
   } = model
+  const visibleTaskSources = useMemo(
+    () => visibleSourceOptions.map((source) => source.id),
+    [visibleSourceOptions]
+  )
   // Seed preset/query synchronously to avoid a throwaway initial empty-query request.
   const savedGithubPreset = useAppStore((s) => s.taskResumeState?.githubItemsPreset)
   const defaultTaskViewPreset = resolveGitHubLandingPreset(
@@ -39,9 +44,10 @@ export function useTaskPageRuntimeHosts(model: TaskPageRepoSelectionModel) {
     settings?.defaultTaskViewPreset
   )
   const initialTaskQuery = getTaskPresetQuery(defaultTaskViewPreset)
-  const preferredTaskSource = pageData.taskSource ?? defaultTaskSource
-  const [taskSource, setTaskSource] = useState<TaskProvider>(
-    resolveVisibleTaskProvider(preferredTaskSource, visibleTaskProviders)
+  const [preferredPluginTaskSource] = useState(readPreferredPluginTaskSource)
+  const preferredTaskSource = pageData.taskSource ?? preferredPluginTaskSource ?? defaultTaskSource
+  const [taskSource, setTaskSource] = useState<TaskPageSource>(
+    resolveVisibleTaskPageSource(preferredTaskSource, visibleTaskSources, defaultTaskSource)
   )
   const runtimePreflightMountedRef = useRef(true)
   const runtimePreflightRequestedHostIdsRef = useRef<Set<TaskSourceContext['hostId']>>(new Set())
