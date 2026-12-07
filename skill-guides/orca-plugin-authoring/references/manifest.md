@@ -50,8 +50,9 @@
 - `settings` (SettingContribution[], since 1.4.246): Settings Orca shows under the plugin in Settings; code reads them with `settings.get` (`settings:own`). At most 64.
 - `statusBarItems` (StatusBarItemContribution[], since 1.4.248): Items in the status bar; pressing one runs its `command`, and a worker changes them with `statusBar.update`. With `main`, the worker runs for as long as the plugin is enabled. At most 8.
 - `mcpServers` (McpServerContribution[], since 1.4.276): MCP servers Orca offers to the agents it launches on this host, listed under From plugins in Settings → MCP servers. At most 16.
+- `taskSources` (TaskSourceContribution[], since 1.4.292): Task sources on the Tasks page, beside GitHub, GitLab, Linear and Jira; each names a worker command that returns grouped tasks. At most 8.
 
-Reserved (must stay empty arrays): `agentHarnesses`, `skills`, `taskSources`, `connections`, `sidebarCards`.
+Reserved (must stay empty arrays): `agentHarnesses`, `skills`, `connections`, `sidebarCards`.
 
 ## PanelContribution
 
@@ -206,6 +207,15 @@ An MCP server Orca offers to the agents it launches, beside the user’s own.
 - `command` (string, since 1.4.276): Executable that starts a local (stdio) server.
 - `args` (string[], since 1.4.276): Arguments for `command`.
 - `env` (object, since 1.4.276): Environment variables for `command`; nothing secret.
+
+## TaskSourceContribution
+
+A task source on the Tasks page, beside GitHub, GitLab, Linear and Jira. Its worker command returns grouped tasks. Requires `main`.
+
+- `id` (string, required, since 1.4.292): Source id, unique among this plugin's task sources.
+- `title` (string, required, since 1.4.292): Name shown on the Tasks page source switcher.
+- `icon` (one of activity, bar-chart-3, bell, blocks, book, bot, bug, calendar, cloud, code, database, file-text, flag, folder, gauge, globe, hammer, layers, lightbulb, package, plug, puzzle, rocket, star, terminal, wrench, zap, add, remove, delete, edit, refresh, search, settings, check, close, info, warning, error, open-external, copy, download, upload, play, pause, stop, more, expand, collapse, next, filter, branch, file, agent, link, since 1.4.292): Icon on the source switcher, from the panel icon set.
+- `command` (string, required, since 1.4.292): Id of a worker command in `contributes.commands` that answers task requests (`load`, `create`, `setCompleted`, `setSubtaskCompleted`, `update`) with a snapshot.
 
 ## Capability
 
