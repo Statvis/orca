@@ -4,6 +4,7 @@ import type { PluginExecutionProfile } from './contributions/plugin-execution-pr
 import type { ResolvedPluginPanelPathIcon } from './contributions/plugin-panel-path-icon'
 import type { PluginHostImages } from './images/plugin-image-url'
 import type { PluginStatusBarItemContribution } from './contributions/plugin-status-bar-item-contribution'
+import type { PluginTaskSourceContribution } from './contributions/plugin-task-source-contribution'
 
 /** One installed plugin as main projects it for every client (preload IPC and the `plugins.list`
  *  RPC). Optional fields are absent on older hosts, so paired clients must tolerate them. */
@@ -127,6 +128,8 @@ export type PluginHostListEntry = {
   mcpServers?: { name: string; detail: string }[]
   /** The chat apps its manifest adds. Absent when it adds none, and on older hosts. */
   chatApps?: { id: string; name: string }[]
+  /** The manifest's Tasks page sources. Absent on hosts without plugin task sources. */
+  taskSources?: PluginTaskSourceContribution[]
   vmRecipes?: {
     id: string
     name: string

@@ -15,6 +15,7 @@ import {
   Highlighter,
   Languages,
   MessageSquare,
+  ListChecks,
   Palette,
   PanelBottom,
   PanelRight,
@@ -107,6 +108,7 @@ const CONTRIBUTION_ICON: Record<PluginContributionKind, React.ReactNode> = {
   vmRecipes: <Server />,
   mcpServers: <Plug />,
   chatApps: <MessageSquare />,
+  taskSources: <ListChecks />,
   newFiles: <FilePlus />,
   statusBarItems: <PanelBottom />
 }
@@ -278,6 +280,7 @@ function useContributionRowActions(
       case 'vmRecipes':
       case 'mcpServers':
       case 'chatApps':
+      case 'taskSources':
       case 'statusBarItems':
         // Themes have "Use now" above; fonts are picked in Settings; the rest has nothing to try here.
         return null

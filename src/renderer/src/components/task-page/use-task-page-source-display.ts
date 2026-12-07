@@ -3,6 +3,9 @@ import { useMemo } from 'react'
 import { buildGitHubRepoUrl } from '../../../../shared/github/repositories/links'
 import { getTaskSourceContextSummary } from './source-selection/task-source-context-summary'
 import { getGitHubProjectSourceSummary } from './task-page-source-context'
+import { isPluginTaskSourceId } from '../../../../shared/work-items/task-page-source'
+import { useTranslate } from '@/i18n/use-translate'
+import { usePluginTaskSources } from '@/store/plugins/task-sources/plugin-task-sources'
 
 /** The Tasks source claims (summary, repo link) come from the list's resolved sources once mode and kind are known. */
 export function useTaskPageSourceDisplay(
@@ -32,6 +35,8 @@ export function useTaskPageSourceDisplay(
   const { githubMode } = groups.githubModeState
   const { perRepoSourceState, githubSourceDisplayState } = groups.githubSources
   const { activeGithubTaskKind } = groups.githubMutations
+  const t = useTranslate()
+  const pluginTaskSources = usePluginTaskSources()
   // Why strict kind: Issues and PRs resolve independently; the other kind's repo is not this list's source.
   const githubActiveSources = useMemo(
     () =>
@@ -47,6 +52,19 @@ export function useTaskPageSourceDisplay(
   const taskSourceContextSummary = useMemo(() => {
     const providerLabel =
       sourceOptions.find((source) => source.id === taskSource)?.label ?? taskSource
+    if (isPluginTaskSourceId(taskSource)) {
+      const owner =
+        pluginTaskSources.find((source) => source.sourceId === taskSource)?.pluginName ??
+        providerLabel
+      return {
+        label: owner === providerLabel ? providerLabel : `${providerLabel} · ${owner}`,
+        title: t(
+          'auto.components.PluginTaskSource.sourceSummary',
+          '{{value0}} tasks from the {{value1}} plugin',
+          { value0: providerLabel, value1: owner }
+        )
+      }
+    }
     if (taskSource === 'github' && githubMode === 'project') {
       return getGitHubProjectSourceSummary({
         providerLabel,
@@ -90,7 +108,9 @@ export function useTaskPageSourceDisplay(
     hostRegistryById,
     jiraSiteName,
     linearWorkspaceName,
+    pluginTaskSources,
     selectedRepos.length,
+    t,
     sourceOptions,
     taskSource,
     taskSourceHostAvailability,

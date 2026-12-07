@@ -69,6 +69,36 @@ export function mcpServerContributionRows(
   }))
 }
 
+export function panelContributionRows(
+  panels: readonly { title: string; placement?: 'sidebar' | 'page' }[],
+  t: Translate = translate
+): PluginContribution[] {
+  return panels.map(({ title, placement }, index) => ({
+    key: `panels:${index}`,
+    kind: 'panels',
+    title,
+    detail:
+      placement === 'page'
+        ? t('auto.components.settings.PluginDetailSections.page', 'Full page')
+        : t('auto.components.settings.PluginDetailSections.panel', 'Sidebar panel'),
+    tone: 'default'
+  }))
+}
+
+export function taskSourceContributionRows(
+  titles: readonly string[],
+  t: Translate = translate
+): PluginContribution[] {
+  const detail = t('auto.components.settings.PluginDetailSections.taskSource', 'Tasks page source')
+  return titles.map((title, index) => ({
+    key: `taskSources:${index}`,
+    kind: 'taskSources',
+    title,
+    detail,
+    tone: 'default'
+  }))
+}
+
 export function vmRecipeContributionRows(
   titles: readonly string[],
   t: Translate = translate
