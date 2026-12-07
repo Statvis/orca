@@ -10,6 +10,7 @@ import type { JiraIssue } from '../../../../../shared/jira/jira-types'
 import type { LinearIssue } from '../../../../../shared/linear/issue-types'
 import type { GitHubItemOpenAct } from '@/lib/work-items/github/github-item-open-act'
 import type { TaskProvider } from '../../../../../shared/work-items/task-providers'
+import type { TaskPageSource } from '../../../../../shared/work-items/task-page-source'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { LaunchSource } from '../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
@@ -82,7 +83,7 @@ export type OpenAgentSendPopoverTargetModeArgs = {
 export type TaskPageData = {
   preselectedRepoId?: string
   prefilledName?: string
-  taskSource?: TaskProvider
+  taskSource?: TaskPageSource
   openGitHubWorkItem?: GitHubWorkItem
   openGitHubSourceContext?: TaskSourceContext | null
   openGitHubInitialTab?: 'conversation' | 'checks' | 'files'
@@ -214,10 +215,10 @@ export type UISliceCore = {
     options?: { recordTasksInteraction?: boolean; inPage?: boolean }
   ) => void
   /** The user's latest entry into Tasks and the source it shows; that source's first list pass may wake WSL (E9). */
-  taskOpenAct: { nonce: number; source: TaskProvider }
+  taskOpenAct: { nonce: number; source: TaskPageSource }
   consumedTaskOpenActNonce: number
   /** Records an entry into Tasks showing the requested source. */
-  recordTaskOpenAct: (requested: TaskProvider | undefined) => void
+  recordTaskOpenAct: (requested: TaskPageSource | undefined) => void
   /**
    * Spends the entry once: its source if unspent, else null. A list pass names its own `source`, so it
    * spends only an entry into that source and leaves another source's entry for that source's list.
