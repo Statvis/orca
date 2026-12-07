@@ -12,6 +12,7 @@ import {
   structuredAgentSessionOwnerForTab,
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { useRemotePaneDispatches } from '@/lib/workspace-window-remote-pane-dispatches'
 import { selectWorkspaceWindowMetadata } from '@/store/workspace-window-metadata-selector'
 import {
   pickWorkerAttribution,
@@ -124,12 +125,20 @@ export function WorkspaceWindowMetadataSyncGate(): null {
     }
   }, [target, sessionId])
   const dispatches = useCoordinatorDispatches(coordinator, target, workers)
+  const remoteDispatches = useRemotePaneDispatches(
+    target.kind === 'environment' ? target.environmentId : null,
+    coordinator?.paneKey ?? null
+  )
   const coordinatorWorkspaceId = useAppStore((state) => state.activeWorktreeId)
 
   const [pick, setPick] = useState<WorkerAttribution['target']>(null)
   const [agedOut, setAgedOut] = useState(0)
   useEffect(() => {
-    const events = [...sessionWorkerEvents(workers, target), ...dispatchEvents(dispatches)]
+    const events = [
+      ...sessionWorkerEvents(workers, target),
+      ...dispatchEvents(dispatches),
+      ...dispatchEvents(remoteDispatches)
+    ]
     const next = pickWorkerAttribution(events, coordinatorWorkspaceId, Date.now())
     setPick((current) =>
       current?.worktreeId === next.target?.worktreeId &&
@@ -146,7 +155,7 @@ export function WorkspaceWindowMetadataSyncGate(): null {
       Math.max(0, next.revisitAt - Date.now())
     )
     return () => clearTimeout(timer)
-  }, [workers, dispatches, target, coordinatorWorkspaceId, agedOut])
+  }, [workers, dispatches, remoteDispatches, target, coordinatorWorkspaceId, agedOut])
 
   const metadata = useAppStore(useShallow((state) => selectWorkspaceWindowMetadata(state, pick)))
 
