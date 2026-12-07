@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() }, BrowserWindow: {} }))
-
-import { orchestrationTimestampMs } from './workspace-window-coordinator-dispatches'
+import { describe, expect, it } from 'vitest'
+import { orchestrationTimestampMs } from './workspace-window-metadata'
 
 describe('orchestrationTimestampMs', () => {
   it('reads zoneless SQLite datetimes as UTC and keeps ISO zones', () => {
