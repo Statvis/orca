@@ -24,6 +24,7 @@ import {
 import { clearTrayAttentionOnFocus, setTrayAttention } from '../../tray/system-tray'
 import { createSystemTrayDeferred } from './main-window-actions'
 import { showRendererRecoveryPrompt } from './main-window-renderer-recovery-prompt'
+import { installWorkspaceWindowCoordinatorDispatchReads } from '../../window/workspace-window-coordinator-dispatches'
 import { installMainWindowAgentStatusListeners } from './main-window-agent-status'
 import { mainProcessState as state } from '../main-process-state'
 import {
@@ -205,6 +206,9 @@ export async function openMainWindow(options: MainWindowOpenOptions = {}): Promi
   })
   recordCrashBreadcrumb('main_window_created')
   logStartupMilestone('window-created')
+  installWorkspaceWindowCoordinatorDispatchReads(
+    () => state.core.runtime?.getOrchestrationDb() ?? null
+  )
   const createTray = createSystemTrayDeferred(window, () => logStartupMilestone('tray-created'))
   window.once('ready-to-show', () => {
     logStartupMilestone('ready-to-show')

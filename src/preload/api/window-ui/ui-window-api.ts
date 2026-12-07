@@ -11,7 +11,11 @@ import type {
   RichMarkdownContextMenuCommandPayload,
   RichMarkdownContextMenuTableTarget
 } from '../../../shared/editor/markdown/rich-markdown-context-menu'
-import type { WorkspaceWindowMetadata } from '../../../shared/workspace-window-metadata'
+import type {
+  WorkspaceWindowMetadata,
+  WorkspaceWindowCoordinator,
+  WorkspaceWindowDispatch
+} from '../../../shared/workspace-window-metadata'
 
 export type UiWindowApi = {
   readClipboardText: (options?: ReadClipboardTextOptions) => Promise<string>
@@ -74,6 +78,9 @@ export type UiWindowApi = {
   hasNativeTitleBarOverlay?: boolean
   syncWindowChrome: (zoomFactor: number, colors?: TitleBarOverlayColors) => void
   setWorkspaceWindowMetadata: (metadata: WorkspaceWindowMetadata) => void
+  readWorkspaceWindowCoordinatorDispatches: (
+    coordinator: WorkspaceWindowCoordinator
+  ) => Promise<WorkspaceWindowDispatch[]>
   setMarkdownEditorFocused: (focused: boolean) => void
   setRichMarkdownContextMenuTarget: (target: RichMarkdownContextMenuTableTarget | null) => void
   markPlainTextContextMenuTarget: () => void
