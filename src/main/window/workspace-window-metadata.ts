@@ -59,9 +59,10 @@ export function installWorkspaceWindowMetadataListener(
     // Why: representedFilename becomes macOS AXDocument, while the title gives
     // time trackers a useful fallback without making remote paths look local.
     window.setRepresentedFilename(metadata.localPath ?? '')
+    // Repo first, then the workspace's display name, so timesheets read "<project> — <work>".
     const titleParts = metadata.displayName ? [metadata.displayName] : []
     if (metadata.displayName && metadata.repoName && metadata.repoName !== metadata.displayName) {
-      titleParts.push(metadata.repoName)
+      titleParts.unshift(metadata.repoName)
     }
     window.setTitle([...titleParts, baseWindowTitle].join(' — '))
   }
