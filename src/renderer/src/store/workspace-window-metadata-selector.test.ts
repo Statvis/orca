@@ -132,3 +132,54 @@ describe('selectWorkspaceWindowMetadata', () => {
     }
   })
 })
+
+describe('selectWorkspaceWindowMetadata chat attribution', () => {
+  const botFolder = {
+    displayName: 'Hazel',
+    repoId: 'folder-workspace:hazel',
+    hostId: 'local' as const,
+    path: '/Users/example/.orca/bots/hazel'
+  }
+  const workerWorktree = {
+    displayName: 'rudd',
+    repoId: 'repo-1',
+    hostId: 'local' as const,
+    path: '/Users/example/statvis-dev/worktrees/orca/rudd'
+  }
+  const lookup = vi.fn((id: string) =>
+    id === 'bot' ? botFolder : id === 'wt-rudd' ? workerWorktree : undefined
+  )
+
+  it('reports the attributed worker worktree instead of the bot folder', () => {
+    const state = createState({ activeWorktreeId: 'bot', getKnownWorktreeById: lookup })
+    expect(selectWorkspaceWindowMetadata(state, { worktreeId: 'wt-rudd' })).toEqual({
+      displayName: 'rudd',
+      repoName: 'orca',
+      localPath: '/Users/example/statvis-dev/worktrees/orca/rudd'
+    })
+  })
+
+  it('falls back to the active workspace when the attributed worktree is unknown', () => {
+    const state = createState({ activeWorktreeId: 'bot', getKnownWorktreeById: lookup })
+    expect(selectWorkspaceWindowMetadata(state, { worktreeId: 'wt-gone' })).toEqual({
+      displayName: 'Hazel',
+      repoName: null,
+      localPath: '/Users/example/.orca/bots/hazel'
+    })
+  })
+
+  it('never reports a paired server worktree path as local', () => {
+    const state = createState({ activeWorktreeId: 'bot', getKnownWorktreeById: lookup })
+    expect(
+      selectWorkspaceWindowMetadata(state, {
+        worktreeId: 'wt-rudd',
+        executionHostId: 'runtime:server'
+      }).localPath
+    ).toBeNull()
+  })
+
+  it('stays empty outside the terminal view', () => {
+    const state = createState({ activeView: 'settings', getKnownWorktreeById: lookup })
+    expect(selectWorkspaceWindowMetadata(state, { worktreeId: 'wt-rudd' }).displayName).toBeNull()
+  })
+})

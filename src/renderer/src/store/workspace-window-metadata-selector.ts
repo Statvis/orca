@@ -32,8 +32,15 @@ const EMPTY_WORKSPACE_WINDOW_METADATA: WorkspaceWindowMetadata = {
   localPath: null
 }
 
+export type WorkspaceWindowAttribution = {
+  worktreeId: string
+  /** Undefined lets the lookup find the worktree on whichever host owns it. */
+  executionHostId?: ExecutionHostId
+}
+
 export function selectWorkspaceWindowMetadata(
-  state: WorkspaceWindowMetadataState
+  state: WorkspaceWindowMetadataState,
+  attribution: WorkspaceWindowAttribution | null = null
 ): WorkspaceWindowMetadata {
   const hasActivePendingCreation =
     state.activePendingCreationId !== null &&
@@ -42,6 +49,13 @@ export function selectWorkspaceWindowMetadata(
     return EMPTY_WORKSPACE_WINDOW_METADATA
   }
 
+  // Why: a chat's worker worktree wins so time trackers credit the project, not the bot's folder.
+  const attributed = attribution
+    ? state.getKnownWorktreeById(attribution.worktreeId, attribution.executionHostId)
+    : undefined
+  if (attributed) {
+    return metadataForWorktree(state, attributed, attribution?.executionHostId ?? null)
+  }
   const worktree = state.getKnownWorktreeById(
     state.activeWorktreeId,
     state.activeWorkspaceExecutionHostId ?? undefined
@@ -49,9 +63,18 @@ export function selectWorkspaceWindowMetadata(
   if (!worktree) {
     return EMPTY_WORKSPACE_WINDOW_METADATA
   }
+  return metadataForWorktree(state, worktree, state.activeWorkspaceExecutionHostId ?? null)
+}
 
-  const executionHostId =
-    state.activeWorkspaceExecutionHostId ?? worktree.hostId ?? LOCAL_EXECUTION_HOST_ID
+function metadataForWorktree(
+  state: WorkspaceWindowMetadataState,
+  worktree: Pick<
+    Worktree,
+    'displayName' | 'hostId' | 'path' | 'repoId' | 'runtimeOwnerEnvironmentId'
+  >,
+  knownExecutionHostId: ExecutionHostId | null
+): WorkspaceWindowMetadata {
+  const executionHostId = knownExecutionHostId ?? worktree.hostId ?? LOCAL_EXECUTION_HOST_ID
   const repoHostId = worktree.runtimeOwnerEnvironmentId
     ? toRuntimeExecutionHostId(worktree.runtimeOwnerEnvironmentId)
     : executionHostId
