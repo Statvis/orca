@@ -1,7 +1,8 @@
 import type { TaskPageGroups } from './task-page-groups'
 import { appStoreActions } from '@/store/actions'
-import { useEffect } from 'react'
-import { resolveVisibleTaskProvider } from '../../../../shared/work-items/task-providers'
+import { useEffect, useMemo } from 'react'
+import { resolveVisibleTaskPageSource } from '../../../../shared/work-items/task-page-source'
+import { readPreferredPluginTaskSource } from './plugin-source/plugin-task-source-preference'
 import { resolveGitHubLandingPreset } from '../../../../shared/work-items/task-github-search'
 import { getTaskPresetQuery } from '../../../../shared/work-items/task-preset-query'
 import { loadLinearIssueView } from './linear/filters/linear-issue-view-storage'
@@ -31,7 +32,7 @@ export function useTaskPageResumeRestoration(
   const { settings, persistedUIReady, taskResumeState, pageData } = groups.taskPage
   const { linearConnected } = groups.providerStatus
   const { resolvedInitialSelection, setRepoSelection } = groups.repoScope
-  const { visibleTaskProviders } = groups.listOptions
+  const { visibleSourceOptions, defaultTaskSource } = groups.listOptions
   const { taskSource, setTaskSource } = groups.sourceState
   const { linearTaskSourceContext } = groups.sourceHosts
   const { taskResumeAppliedRef, taskResumeApplied, setTaskResumeApplied } = groups.resumeState
@@ -59,14 +60,19 @@ export function useTaskPageResumeRestoration(
   const { setJiraSearchInput, setAppliedJiraSearch, setActiveJiraPreset } = groups.jiraSearch
   const { setTaskResumeState, fetchLinearProject, listLinearCustomViews, fetchLinearCustomView } =
     appStoreActions
+  const visibleTaskSources = useMemo(
+    () => visibleSourceOptions.map((source) => source.id),
+    [visibleSourceOptions]
+  )
   useEffect(() => {
     if (taskResumeAppliedRef.current || !persistedUIReady || !settings) {
       return
     }
     setTaskSource(
-      resolveVisibleTaskProvider(
-        pageData.taskSource ?? settings.defaultTaskSource,
-        visibleTaskProviders
+      resolveVisibleTaskPageSource(
+        pageData.taskSource ?? readPreferredPluginTaskSource() ?? settings.defaultTaskSource,
+        visibleTaskSources,
+        defaultTaskSource
       )
     )
     setRepoSelection(resolvedInitialSelection)
@@ -111,7 +117,8 @@ export function useTaskPageResumeRestoration(
     pageData.taskSource,
     resolvedInitialSelection,
     taskResumeState,
-    visibleTaskProviders,
+    visibleTaskSources,
+    defaultTaskSource,
     setTaskSearchInput,
     setActiveTaskPreset,
     taskResumeAppliedRef,

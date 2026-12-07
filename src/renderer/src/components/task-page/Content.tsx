@@ -8,6 +8,9 @@ import { TaskPageGitHubList } from './github/listing/List'
 import { TaskPageGitLabTodoList } from './gitlab/TodoList'
 import { TaskPageGitLabItemList } from './gitlab/ItemList'
 import { TaskPageJiraContent } from './jira/Content'
+import { PluginTaskSourceContent } from './plugin-source/Content'
+import { isPluginTaskSourceId } from '../../../../shared/work-items/task-page-source'
+import { appStoreActions } from '@/store/actions'
 export function TaskPageContent({ groups }: { groups: TaskPageGroups }): React.JSX.Element | null {
   const t = useTranslate()
   const { repoSelection } = groups.repoScope
@@ -73,6 +76,8 @@ export function TaskPageContent({ groups }: { groups: TaskPageGroups }): React.J
     <TaskPageGitLabTodoList groups={groups} />
   ) : taskSource === 'gitlab' ? (
     <TaskPageGitLabItemList groups={groups} />
+  ) : isPluginTaskSourceId(taskSource) ? (
+    <PluginTaskSourceContent model={{ taskSource, openModal: appStoreActions.openModal }} />
   ) : (
     <TaskPageJiraContent groups={groups} />
   )

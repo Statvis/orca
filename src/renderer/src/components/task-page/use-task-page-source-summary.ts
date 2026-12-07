@@ -3,6 +3,10 @@ import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { recomputeOn } from '@/lib/recompute-on'
 import type { TaskProvider } from '../../../../shared/work-items/task-providers'
+import {
+  isPluginTaskSourceId,
+  type TaskPageSource
+} from '../../../../shared/work-items/task-page-source'
 import type {
   TaskSourceAvailabilityNotice,
   TaskSourceHostAvailability
@@ -50,7 +54,7 @@ export function useTaskPageSourceSummary(
     accountBackedTaskSourceHostAvailability
   } = groups.sourceHosts
   const taskSourceAvailabilityNoticeByProvider = useMemo<
-    Partial<Record<TaskProvider, TaskSourceAvailabilityNotice>>
+    Partial<Record<TaskPageSource, TaskSourceAvailabilityNotice>>
   >(() => {
     const availabilityForContexts = (
       provider: Extract<TaskProvider, 'github' | 'gitlab'>,
@@ -130,6 +134,9 @@ export function useTaskPageSourceSummary(
     sourceOptions
   ])
   const taskSourceAvailabilityNotice = useMemo(() => {
+    if (isPluginTaskSourceId(taskSource)) {
+      return null
+    }
     const providerLabel =
       sourceOptions.find((source) => source.id === taskSource)?.label ?? taskSource
     return recomputeOn([languageRevision], () =>
