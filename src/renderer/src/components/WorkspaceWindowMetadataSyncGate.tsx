@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { selectFocusedTab } from '@/lib/focused-chat-workers'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
   rereadOrchestrationSessionWorkersOnNewRow,
   useOrchestrationSessionsWorkers
@@ -89,10 +90,15 @@ function useCoordinatorDispatches(
         .catch(() => {})
     }
     reread()
-    const timer = setInterval(reread, DISPATCH_POLL_MS)
+    // Trackers read only the frontmost window: no reads while hidden, slower while unfocused.
+    const uninstall = installWindowVisibilityInterval({
+      run: reread,
+      intervalMs: DISPATCH_POLL_MS,
+      slowWhileUnfocused: true
+    })
     return () => {
       cancelled = true
-      clearInterval(timer)
+      uninstall()
     }
     // `workers` changing is the cue a start or finish just happened.
   }, [key, orcaSessionId, paneKey, workers])
