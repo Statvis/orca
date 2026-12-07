@@ -29,6 +29,10 @@ import {
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { getTaskPageRepoSourceContext } from '../../lib/work-items/task-repo-source-context'
+import type { SourceOption } from '@/components/task-page/task-page-localized-options'
+import { usePluginTaskSources } from '@/store/plugins/task-sources/plugin-task-sources'
+import { resolvePluginPanelIcon } from '@/components/right-sidebar/plugin-panels/plugin-panel-activity-items'
+import { isPluginTaskSourceId } from '../../../../shared/work-items/task-page-source'
 export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
   const {
     settings,
@@ -42,6 +46,7 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
     linearConnected
   } = model
   const eligibleRepos = useMemo(() => getTaskEligibleRepos(repos), [repos])
+  const pluginTaskSources = usePluginTaskSources()
 
   const resolvedInitialSelection = useMemo<ReadonlySet<string>>(
     () =>
@@ -142,7 +147,16 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
       preflightStatus?.glab?.installed
     ]
   )
-  const sourceOptions = getSourceOptions()
+  const sourceOptions = useMemo<SourceOption[]>(
+    () => [
+      ...getSourceOptions(),
+      ...pluginTaskSources.map((provider) => {
+        const Icon = resolvePluginPanelIcon(provider.icon)
+        return { id: provider.sourceId, label: provider.title, Icon }
+      })
+    ],
+    [pluginTaskSources]
+  )
   const githubModeButtons = getGitHubModeButtons()
   const linearModeOptions = getLinearModeOptions()
   const jiraPresets = getJiraPresets()
@@ -153,7 +167,12 @@ export function useTaskPageRepoSelection(model: TaskPageStoreBindingsModel) {
   const linearOrderOptions = getLinearOrderOptions()
   const linearDisplayPropertyOptions = getLinearDisplayProperties()
   const visibleSourceOptions = useMemo(
-    () => sourceOptions.filter((source) => visibleTaskProviders.includes(source.id)),
+    () =>
+      sourceOptions.filter(
+        (source) =>
+          isPluginTaskSourceId(source.id) ||
+          visibleTaskProviders.some((provider) => provider === source.id)
+      ),
     [sourceOptions, visibleTaskProviders]
   )
   const hideTaskSource = useCallback(

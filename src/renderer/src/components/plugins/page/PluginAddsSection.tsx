@@ -14,6 +14,7 @@ import {
   FilePlus,
   Highlighter,
   Languages,
+  ListChecks,
   Palette,
   PanelBottom,
   PanelRight,
@@ -104,6 +105,7 @@ const CONTRIBUTION_ICON: Record<PluginContributionKind, React.ReactNode> = {
   customEditors: <PenTool />,
   vmRecipes: <Server />,
   mcpServers: <Plug />,
+  taskSources: <ListChecks />,
   newFiles: <FilePlus />,
   statusBarItems: <PanelBottom />
 }
@@ -274,6 +276,7 @@ function useContributionRowActions(
       case 'customEditors':
       case 'vmRecipes':
       case 'mcpServers':
+      case 'taskSources':
       case 'statusBarItems':
         // Themes have "Use now" above; fonts are picked in Settings; the rest has nothing to try here.
         return null
