@@ -2,10 +2,12 @@ import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { findPrevLiveNonTaskStackHistoryIndex } from './workspace-navigation-history'
 import { hasFeatureInteraction } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import {
+  isTaskProvider,
   normalizeVisibleTaskProviders,
   restoreAvailableDefaultTaskProvider,
   resolveVisibleTaskProvider
 } from '../../../../../shared/work-items/task-providers'
+import { isPluginTaskSourceId } from '../../../../../shared/work-items/task-page-source'
 import {
   CROSS_REPO_DISPLAY_LIMIT,
   getTaskPagePerRepoLimit,
@@ -127,10 +129,12 @@ export function createUiTaskActions(set: UISliceSet, get: UISliceGet): Partial<U
         },
         state.settings?.defaultTaskSource
       )
-      const resolvedSource = resolveVisibleTaskProvider(
-        data.taskSource ?? state.settings?.defaultTaskSource,
-        visibleTaskProviders
-      )
+      const resolvedSource = isPluginTaskSourceId(data.taskSource)
+        ? data.taskSource
+        : resolveVisibleTaskProvider(
+            isTaskProvider(data.taskSource) ? data.taskSource : state.settings?.defaultTaskSource,
+            visibleTaskProviders
+          )
       const resolvedMode = state.taskResumeState?.githubMode ?? 'items'
       if (resolvedSource === 'github' && resolvedMode === 'items') {
         const eligibleRepos = getTaskEligibleRepos(state.repos)

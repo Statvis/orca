@@ -16055,7 +16055,8 @@
           "accessFailed": "Couldn’t read its access",
           "retry": "Retry",
           "noAccessReach": "Nothing outside its own files",
-          "customEditor": "Editor"
+          "customEditor": "Editor",
+          "taskSource": "Tasks page source"
         },
         "PluginManagerRows": {
           "requiredByTeam": "Required by your team",
@@ -16138,7 +16139,8 @@
           "readyToUpdate": "Ready to update",
           "movedRepository": "Comes from a different repository",
           "readsRawBytes": "Can now read and change non-text files it opens, such as images",
-          "changesContentKind": "Now handles the files it opens differently"
+          "changesContentKind": "Now handles the files it opens differently",
+          "newTaskSources": "Task sources"
         },
         "PluginAuthor": {
           "publisher": "Publisher",
@@ -22442,6 +22444,37 @@
         "statusErrorTitle": "Unable to verify organization access",
         "statusErrorDescription": "Orca could not check your organization sign-in status. Try again to continue.",
         "retryStatusCheck": "Retry"
+      },
+      "PluginTaskSource": {
+        "setupTitle": "Set up {{value0}}",
+        "setupFallback": "Finish setting up the {{value0}} plugin, then refresh.",
+        "addPlaceholder": "Add a task",
+        "taskTitle": "Task title",
+        "group": "Group",
+        "dueDate": "Due date",
+        "urgent": "Urgent",
+        "adding": "Adding…",
+        "add": "Add",
+        "workspaceMissing": "This task’s workspace is not in this window. Start a new one instead.",
+        "taskCount": "{{value0}} tasks",
+        "refresh": "Refresh {{value0}}",
+        "dismiss": "Dismiss",
+        "emptyTitle": "No tasks",
+        "emptyDescription": "{{value0}} has no tasks to show.",
+        "reopenLabel": "Reopen {{value0}}",
+        "completeLabel": "Complete {{value0}}",
+        "openNamedWorkspace": "Open workspace {{value0}}",
+        "openWorkspace": "Open workspace",
+        "openInBrowser": "Open in browser",
+        "sourceSummary": "{{value0}} tasks from the {{value1}} plugin",
+        "duePlaceholder": "tomorrow, fri, 2026-12-09",
+        "noGroup": "None",
+        "descriptionTruncated": "Shortened here. Edit the full description in {{value0}}.",
+        "descriptionPlaceholder": "Add a description",
+        "description": "Description",
+        "drawerDescription": "Preview and edit the task.",
+        "closeDrawer": "Close",
+        "status": "Status"
       }
     },
     "i18n": {
