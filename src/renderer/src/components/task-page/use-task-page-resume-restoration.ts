@@ -1,6 +1,7 @@
 import type { TaskPageJiraListStateModel } from './jira/use-task-page-jira-list-state'
-import { useEffect } from 'react'
-import { resolveVisibleTaskProvider } from '../../../../shared/work-items/task-providers'
+import { useEffect, useMemo } from 'react'
+import { resolveVisibleTaskPageSource } from '../../../../shared/work-items/task-page-source'
+import { readPreferredPluginTaskSource } from './plugin-source/plugin-task-source-preference'
 import { resolveGitHubLandingPreset } from '../../../../shared/work-items/task-github-search'
 import { getTaskPresetQuery } from '../../../../shared/work-items/task-preset-query'
 import { loadLinearIssueView } from './linear/filters/linear-issue-view-storage'
@@ -18,7 +19,8 @@ export function useTaskPageResumeRestoration(model: TaskPageJiraListStateModel) 
     linearConnected,
     resolvedInitialSelection,
     setRepoSelection,
-    visibleTaskProviders,
+    visibleSourceOptions,
+    defaultTaskSource,
     taskSource,
     setTaskSource,
     linearTaskSourceContext,
@@ -50,14 +52,19 @@ export function useTaskPageResumeRestoration(model: TaskPageJiraListStateModel) 
     setAppliedJiraSearch,
     setActiveJiraPreset
   } = model
+  const visibleTaskSources = useMemo(
+    () => visibleSourceOptions.map((source) => source.id),
+    [visibleSourceOptions]
+  )
   useEffect(() => {
     if (taskResumeAppliedRef.current || !persistedUIReady || !settings) {
       return
     }
     setTaskSource(
-      resolveVisibleTaskProvider(
-        pageData.taskSource ?? settings.defaultTaskSource,
-        visibleTaskProviders
+      resolveVisibleTaskPageSource(
+        pageData.taskSource ?? readPreferredPluginTaskSource() ?? settings.defaultTaskSource,
+        visibleTaskSources,
+        defaultTaskSource
       )
     )
     setRepoSelection(resolvedInitialSelection)
@@ -102,7 +109,8 @@ export function useTaskPageResumeRestoration(model: TaskPageJiraListStateModel) 
     pageData.taskSource,
     resolvedInitialSelection,
     taskResumeState,
-    visibleTaskProviders,
+    visibleTaskSources,
+    defaultTaskSource,
     setTaskSearchInput,
     setActiveTaskPreset,
     taskResumeAppliedRef,
