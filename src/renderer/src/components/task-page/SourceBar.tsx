@@ -5,6 +5,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
+import { isPluginTaskSourceId } from '../../../../shared/work-items/task-page-source'
+import { writePreferredPluginTaskSource } from './plugin-source/plugin-task-source-preference'
 import { LinearScopeSelector } from '@/components/task-page/source-selection/linear-scope-selector'
 import {
   Select,
@@ -78,6 +80,11 @@ export function TaskPageSourceBar({
                         recordTasksInteraction: false
                       }
                     )
+                    if (isPluginTaskSourceId(source.id)) {
+                      writePreferredPluginTaskSource(source.id)
+                      return
+                    }
+                    writePreferredPluginTaskSource(null)
                     void updateSettings({
                       defaultTaskSource: source.id
                     }).catch(() => {
