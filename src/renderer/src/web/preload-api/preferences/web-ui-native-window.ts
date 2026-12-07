@@ -24,6 +24,7 @@ export function createWebUiNativeWindowApi() {
     onSystemResumed: () => noopUnsubscribe,
     syncTrafficLights: () => {},
     setWorkspaceWindowMetadata: () => {},
+    readWorkspaceWindowCoordinatorDispatches: () => Promise.resolve([]),
     setMarkdownEditorFocused: () => {},
     setRichMarkdownContextMenuTarget: () => {},
     markPlainTextContextMenuTarget: () => {},
