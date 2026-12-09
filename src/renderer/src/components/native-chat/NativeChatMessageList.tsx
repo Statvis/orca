@@ -78,6 +78,7 @@ import { NativeChatPullRequestChangeContext } from './tools/pull-requests/Native
 import { useNativeChatTranscriptTail } from './conversation/slots/native-chat-transcript-tail-row'
 import { useRereadWorkersOnNewRows } from './native-chat-workers-context'
 import { NativeChatLiveStepScope } from './conversation/turns/NativeChatLiveClock'
+import { usePublishBotReplyFocus } from '@/lib/workspace-window-reply-focus'
 import { NativeChatBotHomeScope } from './NativeChatBotHomeScope'
 
 const NO_SLOTS: readonly NativeChatTranscriptSlot[] = []
@@ -149,6 +150,7 @@ export function NativeChatMessageList({
   })
   const { agentId: subagentId, messages, turnRows, working, rowsInOrder } = scope
   useRereadWorkersOnNewRows(journalItems?.length ?? 0)
+  usePublishBotReplyFocus(session.sessionId, journalItems)
   // Pending reads cannot page, and failed ones only by hand; recovery remounts the sentinel to recheck its range.
   const showOlderHistory =
     hasMore && (session.readPhase === 'ready' || catchUp === 'failed') && scope.pagesHistory
