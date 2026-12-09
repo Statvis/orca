@@ -13,7 +13,13 @@ import {
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useRemotePaneDispatches } from '@/lib/workspace-window-remote-pane-dispatches'
+import {
+  useBotChatHome,
+  useBotReplyFocus,
+  useBotReplyFocusWork
+} from '@/lib/workspace-window-reply-focus'
 import { selectWorkspaceWindowMetadata } from '@/store/workspace-window-metadata-selector'
+import { repoAttributions } from '@/store/workspace-window-repo-attribution'
 import {
   pickWorkerAttribution,
   dispatchEvents,
@@ -24,6 +30,7 @@ import { isStructuredTab } from '../../../shared/agent-session/view/structured-a
 import type { OrchestrationSessionWorker } from '../../../shared/orchestration-session-workers'
 import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { WorkspaceWindowDispatch } from '../../../shared/workspace-window-metadata'
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
 const NO_WORKERS: readonly OrchestrationSessionWorker[] = []
@@ -31,7 +38,12 @@ const NO_DISPATCHES: readonly WorkspaceWindowDispatch[] = []
 // These rows announce nothing to the renderer; a cheap indexed read while a coordinator is focused.
 const DISPATCH_POLL_MS = 30_000
 
-type Coordinator = { sessionId: string | null; paneKey: string | null; owner: string | null }
+type Coordinator = {
+  sessionId: string | null
+  paneKey: string | null
+  owner: ExecutionHostId | null
+  chat: boolean
+}
 
 /** The orchestration session behind the focused tab: a chat, or the agent in a terminal's active pane. */
 function selectFocusedCoordinator(state: AppState): Coordinator | null {
@@ -43,7 +55,8 @@ function selectFocusedCoordinator(state: AppState): Coordinator | null {
     return {
       sessionId: tab.entityId,
       paneKey: null,
-      owner: structuredAgentSessionOwnerForTab(state, tab)
+      owner: structuredAgentSessionOwnerForTab(state, tab),
+      chat: true
     }
   }
   if (tab.contentType !== 'terminal') {
@@ -57,7 +70,8 @@ function selectFocusedCoordinator(state: AppState): Coordinator | null {
     ? {
         sessionId: status.orcaSessionId ?? null,
         paneKey,
-        owner: tab.executionHostId ?? state.activeWorkspaceExecutionHostId ?? null
+        owner: tab.executionHostId ?? state.activeWorkspaceExecutionHostId ?? null,
+        chat: false
       }
     : null
 }
@@ -130,6 +144,24 @@ export function WorkspaceWindowMetadataSyncGate(): null {
     coordinator?.paneKey ?? null
   )
   const coordinatorWorkspaceId = useAppStore((state) => state.activeWorktreeId)
+  // A bot chat with no workers of its own credits what its latest reply asks about.
+  const home = useBotChatHome(
+    coordinator?.chat ? coordinatorWorkspaceId : null,
+    coordinator?.owner ?? null
+  )
+  const replyFocus = useBotReplyFocus(home ? sessionId : null)
+  const focusWork = useBotReplyFocusWork(home, replyFocus)
+  const focusPick = useMemo(
+    // The item's latest worker, however long ago (so the clock is moot): the item is what's being discussed.
+    () =>
+      pickWorkerAttribution(
+        dispatchEvents(focusWork.dispatches),
+        coordinatorWorkspaceId,
+        0,
+        Number.POSITIVE_INFINITY
+      ).target,
+    [focusWork.dispatches, coordinatorWorkspaceId]
+  )
 
   const [pick, setPick] = useState<WorkerAttribution['target']>(null)
   const [agedOut, setAgedOut] = useState(0)
@@ -157,7 +189,15 @@ export function WorkspaceWindowMetadataSyncGate(): null {
     return () => clearTimeout(timer)
   }, [workers, dispatches, remoteDispatches, target, coordinatorWorkspaceId, agedOut])
 
-  const metadata = useAppStore(useShallow((state) => selectWorkspaceWindowMetadata(state, pick)))
+  const metadata = useAppStore(
+    useShallow((state) =>
+      selectWorkspaceWindowMetadata(state, [
+        ...(pick ? [pick] : []),
+        ...(focusPick ? [focusPick] : []),
+        ...repoAttributions(state.repos, focusWork.repos)
+      ])
+    )
+  )
 
   useEffect(() => {
     window.api.ui.setWorkspaceWindowMetadata(metadata)

@@ -24,6 +24,7 @@ import type {
 import {
   WORKSPACE_WINDOW_METADATA_CHANNEL,
   WORKSPACE_WINDOW_COORDINATOR_DISPATCHES_CHANNEL,
+  WORKSPACE_WINDOW_DISPATCHES_BY_ID_CHANNEL,
   type WorkspaceWindowMetadata,
   type WorkspaceWindowCoordinator,
   type WorkspaceWindowDispatch
@@ -188,6 +189,8 @@ export const uiClipboardAndWindowControlsApi = {
     coordinator: WorkspaceWindowCoordinator
   ): Promise<WorkspaceWindowDispatch[]> =>
     ipcRenderer.invoke(WORKSPACE_WINDOW_COORDINATOR_DISPATCHES_CHANNEL, coordinator),
+  readWorkspaceWindowDispatchesById: (dispatchIds: string[]): Promise<WorkspaceWindowDispatch[]> =>
+    ipcRenderer.invoke(WORKSPACE_WINDOW_DISPATCHES_BY_ID_CHANNEL, dispatchIds),
   setMarkdownEditorFocused: (focused: boolean): void => {
     ipcRenderer.send('ui:setMarkdownEditorFocused', focused)
   },

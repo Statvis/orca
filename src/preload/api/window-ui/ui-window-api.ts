@@ -76,6 +76,7 @@ export type UiWindowApi = {
   readWorkspaceWindowCoordinatorDispatches: (
     coordinator: WorkspaceWindowCoordinator
   ) => Promise<WorkspaceWindowDispatch[]>
+  readWorkspaceWindowDispatchesById: (dispatchIds: string[]) => Promise<WorkspaceWindowDispatch[]>
   setMarkdownEditorFocused: (focused: boolean) => void
   setRichMarkdownContextMenuTarget: (target: RichMarkdownContextMenuTableTarget | null) => void
   markPlainTextContextMenuTarget: () => void
