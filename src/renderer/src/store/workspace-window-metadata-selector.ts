@@ -40,9 +40,10 @@ export type WorkspaceWindowAttribution = {
   executionHostId?: ExecutionHostId
 }
 
+/** `attributions` in order of preference; the first this window can name wins. */
 export function selectWorkspaceWindowMetadata(
   state: WorkspaceWindowMetadataState,
-  attribution: WorkspaceWindowAttribution | null = null
+  attributions: readonly WorkspaceWindowAttribution[] = []
 ): WorkspaceWindowMetadata {
   const hasActivePendingCreation =
     state.activePendingCreationId !== null &&
@@ -52,7 +53,7 @@ export function selectWorkspaceWindowMetadata(
   }
 
   // Why: a coordinator's worker worktree wins so time trackers credit the project, not the bot's folder.
-  if (attribution) {
+  for (const attribution of attributions) {
     const attributed = state.getKnownWorktreeById(
       attribution.worktreeId,
       attribution.executionHostId
