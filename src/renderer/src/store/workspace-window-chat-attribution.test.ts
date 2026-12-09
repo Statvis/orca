@@ -40,6 +40,14 @@ describe('pickWorkerAttribution', () => {
     ).toEqual({ worktreeId: 'wt-running' })
   })
 
+  it('keeps a finished worker indefinitely with an unbounded settle window', () => {
+    const events = [event({ worktreeId: 'wt-old', running: false, settledAt: NOW - 600 * MIN })]
+    expect(pickWorkerAttribution(events, 'bot', NOW, Number.POSITIVE_INFINITY)).toEqual({
+      target: { worktreeId: 'wt-old' },
+      revisitAt: null
+    })
+  })
+
   it('skips the coordinator folder but keeps a paired-server worktree with the same id', () => {
     const events = [
       event({ worktreeId: 'bot', startedAt: NOW }),
