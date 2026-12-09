@@ -9,6 +9,9 @@ export type WorkspaceWindowMetadata = {
 export const WORKSPACE_WINDOW_COORDINATOR_DISPATCHES_CHANNEL =
   'ui:workspace-window-coordinator-dispatches'
 
+/** Dispatches by id: the workers a bot item links. */
+export const WORKSPACE_WINDOW_DISPATCHES_BY_ID_CHANNEL = 'ui:workspace-window-dispatches-by-id'
+
 /** Whose workers to read: a chat by its Orca session id, a terminal agent by its pane. */
 export type WorkspaceWindowCoordinator = { orcaSessionId: string | null; paneKey: string | null }
 
