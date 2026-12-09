@@ -77,7 +77,8 @@ export function dispatchEvents(dispatches: readonly WorkspaceWindowDispatch[]): 
 export function pickWorkerAttribution(
   events: readonly WorkerEvent[],
   coordinatorWorkspaceId: string | null,
-  now: number
+  now: number,
+  settledForMs = SETTLED_WORKER_ATTRIBUTION_MS
 ): WorkerAttribution {
   let best: (WorkerEvent & { at: number }) | null = null
   let revisitAt: number | null = null
@@ -88,11 +89,13 @@ export function pickWorkerAttribution(
     }
     const at = event.running ? event.startedAt : (event.settledAt ?? event.startedAt)
     if (!event.running) {
-      const expiresAt = at + SETTLED_WORKER_ATTRIBUTION_MS
+      const expiresAt = at + settledForMs
       if (expiresAt <= now) {
         continue
       }
-      revisitAt = revisitAt === null ? expiresAt : Math.min(revisitAt, expiresAt)
+      if (Number.isFinite(expiresAt)) {
+        revisitAt = revisitAt === null ? expiresAt : Math.min(revisitAt, expiresAt)
+      }
     }
     if (!best || at > best.at) {
       best = { ...event, at }

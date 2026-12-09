@@ -173,10 +173,9 @@ describe('selectWorkspaceWindowMetadata worker attribution', () => {
 
   it('names a paired-server worktree by repo and display name, with the local checkout as its path', () => {
     expect(
-      selectWorkspaceWindowMetadata(state(), {
-        worktreeId: 'wt-grunt',
-        executionHostId: 'runtime:stevie'
-      })
+      selectWorkspaceWindowMetadata(state(), [
+        { worktreeId: 'wt-grunt', executionHostId: 'runtime:stevie' }
+      ])
     ).toEqual({
       displayName: 'Shell nav: Portfolio Home (#36859)',
       repoName: 'statvis',
@@ -186,10 +185,12 @@ describe('selectWorkspaceWindowMetadata worker attribution', () => {
 
   it('names an unlisted paired-server worktree from its id', () => {
     expect(
-      selectWorkspaceWindowMetadata(state(), {
-        worktreeId: 'unknown-repo::/home/dev/orca/workspaces/statvis/trevally',
-        executionHostId: 'runtime:stevie'
-      })
+      selectWorkspaceWindowMetadata(state(), [
+        {
+          worktreeId: 'unknown-repo::/home/dev/orca/workspaces/statvis/trevally',
+          executionHostId: 'runtime:stevie'
+        }
+      ])
     ).toEqual({
       displayName: 'trevally',
       repoName: 'statvis',
@@ -198,10 +199,19 @@ describe('selectWorkspaceWindowMetadata worker attribution', () => {
   })
 
   it('falls back to the active workspace when a local worktree is unknown', () => {
-    expect(selectWorkspaceWindowMetadata(state(), { worktreeId: 'wt-gone' })).toEqual({
+    expect(selectWorkspaceWindowMetadata(state(), [{ worktreeId: 'wt-gone' }])).toEqual({
       displayName: 'Hazel',
       repoName: null,
       localPath: '/Users/example/.orca/bots/hazel'
     })
+  })
+
+  it('takes the first attribution it can name', () => {
+    expect(
+      selectWorkspaceWindowMetadata(state(), [
+        { worktreeId: 'wt-gone' },
+        { worktreeId: 'wt-grunt', executionHostId: 'runtime:stevie' }
+      ]).displayName
+    ).toBe('Shell nav: Portfolio Home (#36859)')
   })
 })
